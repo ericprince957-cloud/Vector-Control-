@@ -87,7 +87,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
       <Card>
         {!rows.length && !error ? (
-          <EmptyState title="No projects found" hint={isFounder ? 'Convert a won deal on the Deals page, or create a project here.' : 'Projects assigned to you will appear here.'} />
+          <EmptyState title="No projects found" hint={isFounder ? 'Projects are created automatically when you create a deal, or you can create a standalone project here.' : 'Projects assigned to you will appear here.'} />
         ) : (
           <>
             <Table minWidth={1000}>
