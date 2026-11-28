@@ -8,6 +8,9 @@ import { Card, CardHeader, Table, TH, TD, Badge, EmptyState, DetailRow, StatCard
 import { PageHeader } from '@/components/page-header';
 import { ActionForm } from '@/components/action-form';
 import { ProjectDialog, TaskDialog } from '@/components/forms';
+import { ProjectFileUpload } from '@/components/project-file-upload';
+import { LinkButton } from '@/components/ui';
+import { uploadProjectFile } from '@/actions/projects';
 import { deleteProject, saveProject } from '@/actions/projects';
 import { saveTask, updateTaskStatus } from '@/actions/tasks';
 import { assignRecord } from '@/actions/staff';
@@ -41,16 +44,22 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   if (!project) notFound();
 
   const empty = Promise.resolve({ data: null as null });
-  const [tasksRes, paymentsRes, activityRes, staffRes, dealsRes, prospectsRes] = await Promise.all([
+  const [tasksRes, paymentsRes, activityRes, staffRes, dealsRes, prospectsRes, filesRes] = await Promise.all([
     supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(full_name)').eq('project_id', id).order('due_at', { ascending: true, nullsFirst: false }),
     !isStaff ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at').eq('project_id', id).order('paid_at', { ascending: false }) : empty,
     supabase.from('audit_logs').select('id, action, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').eq('entity_id', id).order('created_at', { ascending: false }).limit(10),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
     !isStaff ? supabase.from('deals').select('id, title').eq('status', 'won') : empty,
-    supabase.from('prospects').select('id, company_name').order('company_name')
+    supabase.from('prospects').select('id, company_name').order('company_name'),
+    supabase.storage.from('project-files').list(id, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } })
   ]);
 
   const tasks = tasksRes.data ?? [];
+  const projectFiles = (filesRes.data ?? []).filter((f) => f.name && f.id).map((f) => ({ ...f, path: `${id}/${f.name}` }));
+  const signedFiles = await Promise.all(projectFiles.map(async (f) => {
+    const { data } = await supabase.storage.from('project-files').createSignedUrl(f.path, 60 * 60);
+    return { name: f.name.replace(/^[0-9a-f-]{36}-/i, ''), url: data?.signedUrl ?? null };
+  }));
   const payments = (paymentsRes.data ?? []) as { id: string; amount: number; status: string; transaction_type: string; paid_at: string }[];
   const activity = (activityRes.data ?? []) as unknown as { id: string; action: string; created_at: string; actor: Rel<{ full_name: string }> }[];
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
@@ -72,6 +81,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
         <Badge tone={projectTone[project.status]}>{label(project.status)}</Badge>
         {!isStaff ? <ProjectDialog action={saveProject} deals={dealOptions} staff={staff} project={project} isFounder={isFounder} /> : null}
         {isFounder ? <ActionForm action={deleteProject} confirm={{ title: 'Permanently delete this project?', description: 'Tasks will be detached and payment ledger entries retained without a project link. This cannot be undone.', confirmLabel: 'Delete project' }}><input type="hidden" name="id" value={project.id} /><Button type="submit" variant="danger">Delete</Button></ActionForm> : null}
+        {!isStaff ? <LinkButton href={`/projects/${project.id}/invoice`} variant="ghost">Generate invoice</LinkButton> : null}
         <TaskDialog action={saveTask} staff={staff} prospects={prospectOptions} projects={[{ id: project.id, name: project.project_name }]} defaultProjectId={project.id} />
       </PageHeader>
 
@@ -109,6 +119,16 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
                   ))}
                 </tbody>
               </Table>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Project files" subtitle="Upload finished work, screenshots, documents and deliverables (20 MB per file)." />
+            {!isStaff ? <div className="border-b border-line p-4"><ProjectFileUpload action={uploadProjectFile} projectId={project.id} /></div> : null}
+            {!signedFiles.length ? <EmptyState title="No files uploaded yet" hint="Uploaded deliverables will be listed here." /> : (
+              <ul className="divide-y divide-line/60">
+                {signedFiles.map((f, i) => <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="min-w-0 truncate">{f.name}</span>{f.url ? <a href={f.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs text-gold hover:underline">Open file</a> : <span className="text-xs text-muted">Unavailable</span>}</li>)}
+              </ul>
             )}
           </Card>
 
