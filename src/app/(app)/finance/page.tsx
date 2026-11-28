@@ -61,12 +61,12 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       </PageHeader>
 
       <section className="mb-4 flex flex-wrap gap-3">
-        <StatCard label="Revenue received" value={formatNGN(fin.total_net_revenue ?? 0)} tone="green" hint="Net of refunds" />
-        <StatCard label="This month" value={formatNGN(fin.current_month_net_revenue ?? 0)} />
+        <StatCard label="Historical payment total" value={formatNGN(fin.total_net_revenue ?? 0)} tone="green" hint="Net of refunds" />
+        <StatCard label="This month (history)" value={formatNGN(fin.current_month_net_revenue ?? 0)} />
         <StatCard label="Outstanding balances" value={formatNGN(fin.outstanding_balance ?? 0)} tone="gold" hint="Won deals not yet paid in full" />
         <StatCard label="Pending" value={formatNGN(sumBy('pending'))} hint="Not counted as revenue" />
         <StatCard label="Refunded" value={formatNGN(refunds)} tone="red" />
-        <StatCard label="Completed project value" value={formatNGN(completedProjectValue)} tone="green" hint={`${completedProjects.length} completed projects · not cash received`} />
+        <StatCard label="Completed project value" value={formatNGN(completedProjectValue)} tone="green" hint={`${completedProjects.length} completed projects · adds to dashboard balance`} />
       </section>
 
       <div className="flex flex-wrap items-start gap-4">
