@@ -21,17 +21,17 @@ export async function saveProject(formData: FormData) {
     if (profile.role === 'staff') {
       throw new Error('Staff can work on assigned tasks, but project records are managed by the founder and admins.');
     }
-    if (data.status === 'completed' && profile.role !== 'founder') {
-      throw new Error('Only the founder can complete a project and add its value to the business balance.');
-    }
     if (!id && profile.role !== 'founder') {
       throw new Error('Only the founder can create client delivery projects.');
     }
 
     if (id) {
       const { data: existingProject, error: existingProjectError } = await supabase
-        .from('projects').select('deal_id').eq('id', id).maybeSingle();
+        .from('projects').select('deal_id, status').eq('id', id).maybeSingle();
       if (existingProjectError) throw existingProjectError;
+      if (data.status === 'completed' && existingProject?.status !== 'completed' && profile.role !== 'founder') {
+        throw new Error('Only the founder can complete a project and add its value to the business balance.');
+      }
       if (existingProject?.deal_id && existingProject.deal_id !== blankToNull(data.deal_id)) {
         throw new Error('A project created from a deal must remain linked to that deal.');
       }
