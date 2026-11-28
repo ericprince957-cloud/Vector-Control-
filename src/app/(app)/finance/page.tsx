@@ -114,7 +114,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                           <TD className={`tabular-nums ${refund ? 'text-danger' : ''}`}>{refund ? '−' : ''}{formatNGN(p.amount)}</TD>
                           <TD className="text-muted">{label(p.payment_method)}</TD>
                           <TD><Badge tone={paymentTone[p.status]}>{p.status}</Badge></TD>
-                          <TD><PaymentDialog action={savePayment} deals={dealOptions} projects={projectOptions} payment={p} /></TD>
+                          <TD>{p.status === 'successful' || p.status === 'refunded' ? <span className="text-[11px] text-muted">Locked · refund to correct</span> : <PaymentDialog action={savePayment} deals={dealOptions} projects={projectOptions} payment={p} />}</TD>
                         </tr>
                       );
                     })}
