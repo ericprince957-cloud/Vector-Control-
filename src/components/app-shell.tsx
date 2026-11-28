@@ -322,7 +322,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-150 lg:flex',
+          'vc-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[68px]' : 'w-60'
         )}
       >
@@ -345,7 +345,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
       {drawer ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/75" onClick={() => setDrawer(false)} aria-hidden />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface">
+          <div className="vc-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col">
             <div className="flex h-14 items-center justify-between gap-2 border-b border-line px-4">
               <Brand company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
               <div className="flex items-center gap-1">
@@ -362,7 +362,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
 
       <div className={cn('min-h-screen transition-[padding] duration-150', collapsed ? 'lg:pl-[68px]' : 'lg:pl-60')}>
         {/* Top navigation */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-background/95 px-3 backdrop-blur sm:px-6">
+        <header className="vc-topbar sticky top-3 z-20 mx-3 flex min-h-14 items-center gap-2 rounded-2xl px-3 sm:mx-6 sm:px-5">
           <button type="button" aria-label="Open menu" onClick={() => setDrawer(true)} className="flex h-10 w-10 items-center justify-center rounded-[5px] text-muted hover:bg-surface-2 lg:hidden">
             <Menu size={20} />
           </button>
