@@ -63,6 +63,7 @@ export async function saveDeal(formData: FormData) {
         if (payErr) throw payErr;
       }
       revalidatePath('/deals');
+      revalidatePath(`/deals/${id}`);
       revalidatePath('/projects');
       revalidatePath('/finance');
       return withAuditWarning('Deal updated', await audit('update', 'deal', id, { status: data.status }));
