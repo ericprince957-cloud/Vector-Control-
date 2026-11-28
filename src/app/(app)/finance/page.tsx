@@ -38,13 +38,14 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   if (dFrom) query = query.gte('paid_at', dFrom);
   if (dTo) query = query.lte('paid_at', dTo + 'T23:59:59');
 
-  const [{ data: payments, count, error }, finRes, summaryRes, statusRes, dealsRes, projectsRes] = await Promise.all([
+  const [{ data: payments, count, error }, finRes, summaryRes, statusRes, dealsRes, projectsRes, completedProjectsRes] = await Promise.all([
     query.range(from, to),
     supabase.from('financial_overview').select('*').maybeSingle(),
     supabase.from('deal_financial_summary').select('deal_id, title, deal_value, net_received, outstanding_balance, deal_status').eq('deal_status', 'won').gt('outstanding_balance', 0).order('outstanding_balance', { ascending: false }),
     supabase.from('payments').select('status, amount, transaction_type'),
     supabase.from('deals').select('id, title').order('created_at', { ascending: false }),
-    supabase.from('projects').select('id, project_name').order('created_at', { ascending: false })
+    supabase.from('projects').select('id, project_name').order('created_at', { ascending: false }),
+    supabase.from('projects').select('id, project_name, client_name, contract_value, completed_at').eq('status', 'completed').order('completed_at', { ascending: false })
   ]);
 
   const fin = (finRes.data ?? {}) as Record<string, number>;
@@ -54,6 +55,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const refunds = all.filter((p) => p.status === 'successful' && p.transaction_type === 'refund').reduce((t, p) => t + Number(p.amount), 0);
   const dealOptions = (dealsRes.data ?? []).map((d) => ({ id: d.id, name: d.title }));
   const projectOptions = (projectsRes.data ?? []).map((p) => ({ id: p.id, name: p.project_name }));
+  const completedProjects = completedProjectsRes.data ?? [];
+  const completedProjectValue = completedProjects.reduce((sum, project) => sum + Number(project.contract_value ?? 0), 0);
   const rows = payments ?? [];
   const filtered = Boolean(sp.status || sp.method || q || dFrom || dTo);
 
@@ -70,6 +73,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <StatCard label="Outstanding balances" value={formatNGN(fin.outstanding_balance ?? 0)} tone="gold" hint="Won deals not yet paid in full" />
         <StatCard label="Pending" value={formatNGN(sumBy('pending'))} hint="Not counted as revenue" />
         <StatCard label="Refunded" value={formatNGN(refunds)} tone="red" />
+        <StatCard label="Completed project value" value={formatNGN(completedProjectValue)} tone="green" hint={`${completedProjects.length} completed projects · not cash received`} />
       </section>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -138,6 +142,24 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                       <span className="shrink-0 tabular-nums text-gold">{formatNGN(d.outstanding_balance)}</span>
                     </span>
                     <span className="text-[11px] text-muted">{formatNGN(d.net_received)} of {formatNGN(d.deal_value)} received</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card className="h-fit min-w-0 flex-[1_1_17rem]">
+          <CardHeader title="Completed projects" subtitle="Agreed project value, separate from cash received" />
+          {!completedProjects.length ? <EmptyState title="No completed projects yet" /> : (
+            <ul>
+              {completedProjects.map((project) => (
+                <li key={project.id} className="border-b border-line/60 last:border-0">
+                  <Link href={`/projects/${project.id}`} className="block px-4 py-3 text-sm hover:bg-surface-2">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate">{project.project_name}</span>
+                      <span className="shrink-0 tabular-nums text-gold">{formatNGN(project.contract_value)}</span>
+                    </span>
+                    <span className="text-[11px] text-muted">{project.client_name} · Completed {formatDate(project.completed_at)}</span>
                   </Link>
                 </li>
               ))}
