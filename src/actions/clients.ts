@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, withAuditWarning } from './helpers';
 
 export async function saveLiveClient(formData: FormData) {
@@ -29,16 +30,14 @@ export async function saveLiveClient(formData: FormData) {
   });
 }
 
-export async function archiveLiveClient(formData: FormData) {
-  return runAction(async (profile) => {
-    if (profile.role !== 'founder') throw new Error('Only the founder can archive live clients.');
-    const id = String(formData.get('id') ?? '').trim();
-    if (!id) throw new Error('Client is missing.');
-    const supabase = await createClient();
-    const { error } = await supabase.from('live_clients').update({ is_active: false }).eq('id', id);
-    if (error) throw error;
-    revalidatePath('/live-clients');
-    revalidatePath('/projects');
-    return withAuditWarning('Live client archived', await audit('archive', 'live_client', id));
-  });
+export async function archiveLiveClient(formData: FormData): Promise<void> {
+  const profile = await requireFounderForAction();
+  const id = String(formData.get('id') ?? '').trim();
+  if (!id) throw new Error('Client is missing.');
+  const supabase = await createClient();
+  const { error } = await supabase.from('live_clients').update({ is_active: false }).eq('id', id);
+  if (error) throw error;
+  revalidatePath('/live-clients');
+  revalidatePath('/projects');
+  await audit('archive', 'live_client', id, { actor: profile.id });
 }
