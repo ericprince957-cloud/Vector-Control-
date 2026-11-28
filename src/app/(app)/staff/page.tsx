@@ -115,7 +115,7 @@ export default async function StaffPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           {team.map((person) => {
             const stats = stat(person.id);
-            const initials = (person.full_name || person.email || 'VC').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
+            const initials = (person.full_name || person.email || 'VC').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join('');
             return (
               <article key={person.id} className="overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-gold/30">
                 <div className="flex flex-col gap-4 p-4 sm:p-5">
