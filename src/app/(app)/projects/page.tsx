@@ -66,11 +66,11 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         {isFounder ? <ProjectDialog action={saveProject} deals={dealOptions} staff={staff} /> : null}
       </PageHeader>
 
-      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard label="Active projects" value={active.length} />
         <StatCard label="Overdue" value={overdue.length} tone={overdue.length ? 'red' : undefined} />
         <StatCard label="Completed" value={all.filter((p) => p.status === 'completed').length} tone="green" />
-        {!isStaff ? <StatCard label="Active contract value" value={formatNGN(active.reduce((s, p) => s + Number(p.contract_value), 0))} tone="gold" /> : <StatCard label="On hold" value={all.filter((p) => p.status === 'on_hold').length} />}
+        {!isStaff ? <><StatCard label="Active contract value" value={formatNGN(active.reduce((s, p) => s + Number(p.contract_value), 0))} tone="gold" /><StatCard label="Completed project value" value={formatNGN(all.filter((p) => p.status === 'completed').reduce((s, p) => s + Number(p.contract_value), 0))} tone="green" /></> : <StatCard label="On hold" value={all.filter((p) => p.status === 'on_hold').length} />}
       </section>
 
       <FilterBar
