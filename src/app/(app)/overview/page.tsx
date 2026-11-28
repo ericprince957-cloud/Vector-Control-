@@ -28,7 +28,7 @@ export default async function OverviewPage() {
   const supabase = await createClient();
 
   const empty = Promise.resolve({ data: null as null, error: null });
-  const [finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, activityRes] = await Promise.all([
+  const [finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes] = await Promise.all([
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('prospects').select('id, company_name, status, next_follow_up_at, created_at, industry').order('created_at', { ascending: false }),
     supabase.from('deals').select('id, title, status, deal_value, expected_close_date, prospect:prospects(company_name)'),
@@ -38,6 +38,7 @@ export default async function OverviewPage() {
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
     supabase.from('tasks').select('id, title, status, due_at, project_id'),
     supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value'),
+    supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
       : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, prospect:prospects(company_name)').order('contacted_at', { ascending: false }).limit(8)
@@ -54,6 +55,7 @@ export default async function OverviewPage() {
   const expenses = (expensesRes.data ?? []) as { amount: number; expense_date: string }[];
   const tasks = tasksRes.data ?? [];
   const projects = projectsRes.data ?? [];
+  const liveClientCount = liveClientsRes.count ?? 0;
 
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
@@ -64,6 +66,8 @@ export default async function OverviewPage() {
   const activeProjects = projects.filter((p) => !['completed', 'cancelled'].includes(p.status));
   const completedProjects = projects.filter((p) => p.status === 'completed');
   const completedProjectValue = completedProjects.reduce((sum, project) => sum + Number(project.contract_value ?? 0), 0);
+  const totalExpenses = expenses.reduce((sum, expense) => sum + Number(expense.amount ?? 0), 0);
+  const availableBalance = completedProjectValue - totalExpenses;
   const bookedRevenue = wonDeals.reduce((s, d) => s + Number(d.deal_value), 0);
   const conversionRate = prospects.length ? (wonDeals.length / prospects.length) * 100 : 0;
 
@@ -118,22 +122,20 @@ export default async function OverviewPage() {
 
       {canViewFinance ? (
         <section aria-label="Financial position" className="vc-enter mb-5 space-y-3">
-          <div className="vc-wallet relative overflow-hidden rounded-3xl border border-gold/25 p-5 sm:p-7">
+          <div className="vc-wallet vc-glass relative overflow-hidden rounded-3xl border border-gold/25 p-5 sm:p-7">
             <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-gold/10" />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Money remaining after expenses</p>
-                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(fin?.net_operating_result ?? 0)}</p>
-                <p className="mt-2 text-xs text-white/60">Actual successful payments, less refunds and recorded expenses</p>
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Available balance</p>
+                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(availableBalance)}</p>
+                <p className="mt-2 text-xs text-white/60">Completed project values minus recorded expenses. No manual payment entries.</p>
               </div>
               <Link href="/finance" className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-gold/40 px-4 text-xs font-semibold text-gold transition hover:bg-gold/10">Money centre ↗</Link>
             </div>
             <div className="relative mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-4">
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Revenue received</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.total_net_revenue ?? 0)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Expenses recorded</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.total_expenses ?? 0)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Outstanding from clients</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.outstanding_balance ?? 0)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Won deal value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(bookedRevenue)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Completed project value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(completedProjectValue)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Completed project earnings</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(completedProjectValue)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Expenses deducted</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(totalExpenses)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Live clients</p><p className="mt-1 text-lg font-semibold text-white">{liveClientCount}</p></div>
             </div>
           </div>
         </section>
@@ -142,6 +144,7 @@ export default async function OverviewPage() {
       <section aria-label="Operations" className="vc-enter mb-6 flex flex-wrap gap-3">
         <StatCard label="Active projects" value={activeProjects.length} />
         <StatCard label="Total prospects" value={prospects.length} />
+        <StatCard label="Live clients" value={liveClientCount} />
         <StatCard label="Active deals" value={activeDeals.length} tone="gold" />
         <StatCard label="Conversion rate" value={`${conversionRate.toFixed(1)}%`} hint="Won deals ÷ prospects" />
         <StatCard label="Pending tasks" value={openTasks.length} tone={overdueTasks.length ? 'red' : undefined} hint={overdueTasks.length ? `${overdueTasks.length} overdue` : undefined} />
