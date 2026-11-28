@@ -73,6 +73,36 @@ export async function saveProject(formData: FormData) {
   });
 }
 
+
+export async function uploadProjectFile(formData: FormData) {
+  return runAction(async (profile) => {
+    const projectId = String(formData.get('project_id') ?? '').trim();
+    const file = formData.get('file');
+    if (!projectId || !(file instanceof File) || file.size === 0) throw new Error('Choose a file to upload.');
+    if (file.size > 20 * 1024 * 1024) throw new Error('File is too large. Maximum size is 20 MB.');
+    const allowed = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain', 'application/zip',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+    if (!allowed.includes(file.type)) throw new Error('File type not supported. Upload an image, PDF, ZIP, DOCX, XLSX or text file.');
+    const supabase = await createClient();
+    const { data: project, error: projectError } = await supabase.from('projects')
+      .select('id, project_name, assigned_to').eq('id', projectId).maybeSingle();
+    if (projectError) throw projectError;
+    if (!project) throw new Error('Project not found.');
+    if (profile.role === 'staff' && project.assigned_to !== profile.id) {
+      throw new Error('You can only upload files to projects assigned to you.');
+    }
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'project-file';
+    const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
+    const { error: uploadError } = await supabase.storage.from('project-files').upload(path, file, {
+      contentType: file.type, upsert: false
+    });
+    if (uploadError) throw uploadError;
+    revalidatePath(`/projects/${projectId}`);
+    return withAuditWarning('Project file uploaded', await audit('file_upload', 'project', projectId, { file_name: file.name }));
+  });
+}
+
 export async function deleteProject(formData: FormData) {
   return runAction(async (profile) => {
     if (profile.role !== 'founder') throw new Error('Only the founder can permanently delete projects.');
