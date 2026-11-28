@@ -87,5 +87,14 @@ dialog.vc-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
   * { transition-duration: 0.01ms !important; }
 }
 
+
+/* Bank-inspired dashboard: fluid flex layouts and restrained motion */
+@keyframes vc-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+.vc-enter { animation: vc-enter 420ms cubic-bezier(.2,.7,.2,1) both; }
+.vc-wallet { background: radial-gradient(circle at 88% 12%, rgba(212,175,55,.16), transparent 34%), linear-gradient(135deg, #17150e 0%, #0d0d0d 65%, #14120c 100%); }
+.vc-dashboard > * { min-width: 0; }
+@media (max-width: 380px) { .vc-wallet { padding: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .vc-enter { animation: none !important; } }
+
 /* Thin, quiet scrollbars for table wrappers */
 .vc-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
