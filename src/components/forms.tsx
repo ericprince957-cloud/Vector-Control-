@@ -193,12 +193,12 @@ type PaymentRow = {
   payment_reference: string | null; notes: string | null;
 };
 
-export function PaymentDialog({ action, deals, projects, payment }: { action: Action; deals: Opt[]; projects: Opt[]; payment?: PaymentRow }) {
+export function PaymentDialog({ action, deals, projects, payment, defaultDealId, defaultProjectId, defaultClientName }: { action: Action; deals: Opt[]; projects: Opt[]; payment?: PaymentRow; defaultDealId?: string; defaultProjectId?: string; defaultClientName?: string }) {
   const edit = Boolean(payment);
   return (
     <FormDialog
       title={edit ? 'Edit payment' : 'Record payment or refund'}
-      description="Only payments with status “successful” count as received revenue. Pending and failed payments never do."
+      description="Record each installment separately. Successful payments count as received money; use a separate refund entry to reverse a settled payment."
       triggerLabel={edit ? 'Edit' : 'Record payment'}
       triggerVariant={edit ? 'subtle' : 'primary'}
       triggerSize={edit ? 'sm' : 'md'}
@@ -213,9 +213,9 @@ export function PaymentDialog({ action, deals, projects, payment }: { action: Ac
         <Field label="Transaction type"><Select name="transaction_type" defaultValue={payment?.transaction_type ?? 'payment'}>{opts(TRANSACTION_TYPES)}</Select></Field>
         <Field label="Status"><Select name="status" defaultValue={payment?.status ?? 'successful'}>{opts(PAYMENT_STATUSES)}</Select></Field>
         <Field label="Payment method"><Select name="payment_method" defaultValue={payment?.payment_method ?? 'bank_transfer'}>{opts(PAYMENT_METHODS)}</Select></Field>
-        <Field label="Related deal"><Select name="deal_id" defaultValue={payment?.deal_id ?? ''}><option value="">None</option>{people(deals)}</Select></Field>
-        <Field label="Related project"><Select name="project_id" defaultValue={payment?.project_id ?? ''}><option value="">None</option>{people(projects)}</Select></Field>
-        <Field label="Client name"><Input name="client_name" defaultValue={payment?.client_name ?? ''} /></Field>
+        <Field label="Related deal"><Select name="deal_id" defaultValue={payment?.deal_id ?? defaultDealId ?? ''}><option value="">None</option>{people(deals)}</Select></Field>
+        <Field label="Related project"><Select name="project_id" defaultValue={payment?.project_id ?? defaultProjectId ?? ''}><option value="">None</option>{people(projects)}</Select></Field>
+        <Field label="Client name"><Input name="client_name" defaultValue={payment?.client_name ?? defaultClientName ?? ''} /></Field>
         <Field label="Date paid *"><Input name="paid_at" type="date" required defaultValue={payment?.paid_at ? day(payment.paid_at) : today()} /></Field>
         <Field label="Reference" className="sm:col-span-2"><Input name="payment_reference" defaultValue={payment?.payment_reference ?? ''} placeholder="Transfer reference / receipt number" /></Field>
         <Field label="Notes" className="sm:col-span-2"><Textarea name="notes" defaultValue={payment?.notes ?? ''} /></Field>
