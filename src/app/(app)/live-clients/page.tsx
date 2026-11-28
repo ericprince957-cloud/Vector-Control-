@@ -37,7 +37,7 @@ export default async function LiveClientsPage() {
                   <TD>{client.phone || '—'}</TD>
                   <TD>{client.email || '—'}</TD>
                   <TD className="whitespace-nowrap text-xs text-muted">{formatDate(client.created_at)}</TD>
-                  <TD><Badge tone={client.is_active ? 'green' : 'muted'}>{client.is_active ? 'Live' : 'Archived'}</Badge></TD>
+                  <TD><Badge tone={client.is_active ? 'green' : 'neutral'}>{client.is_active ? 'Live' : 'Archived'}</Badge></TD>
                   {profile.role === 'founder' ? <TD>{client.is_active ? <form action={archiveLiveClient}><input type="hidden" name="id" value={client.id} /><button className="text-xs text-danger hover:underline" type="submit">Archive</button></form> : <span className="text-xs text-muted">Archived</span>}</TD> : null}
                 </tr>
               ))}
