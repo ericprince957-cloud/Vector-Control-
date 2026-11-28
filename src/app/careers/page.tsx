@@ -32,7 +32,7 @@ export default async function CareersPage({ searchParams }: { searchParams: Prom
             <h1 className="mt-5 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">Build relationships.<br /><span className="text-gold">Create opportunities.</span></h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-muted">We are looking for people who can identify businesses that need better digital solutions, start meaningful conversations and turn genuine interest into new client opportunities.</p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link href="#apply" className="inline-flex min-h-12 items-center gap-2 rounded-[5px] bg-gold px-5 text-sm font-semibold text-black transition hover:bg-gold-light">Apply for the role <ArrowRight size={16} /></Link>
+              <Link href="#apply" className="inline-flex min-h-12 items-center gap-2 rounded-[5px] bg-gold px-5 text-sm font-semibold text-on-gold transition hover:bg-gold-light">Apply for the role <ArrowRight size={16} /></Link>
               <span className="text-xs text-muted">Remote · Flexible · Commission-based</span>
             </div>
           </div>

@@ -162,7 +162,7 @@ export function ChatRoom({ initial, me, canModerate }: {
           placeholder="Message the team… (Enter to send, Shift+Enter for a new line)"
           className="max-h-32 min-h-10 flex-1 resize-none rounded-[5px] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-muted/60 focus:border-gold/70 focus:outline-none"
         />
-        <button type="submit" disabled={sending || !text.trim()} aria-label="Send message" className="inline-flex min-h-10 items-center gap-2 rounded-[5px] bg-gold px-4 text-sm font-semibold text-black hover:bg-gold-light disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={sending || !text.trim()} aria-label="Send message" className="inline-flex min-h-10 items-center gap-2 rounded-[5px] bg-gold px-4 text-sm font-semibold text-on-gold hover:bg-gold-light disabled:cursor-not-allowed disabled:opacity-50">
           <Send size={15} aria-hidden /> <span className="hidden sm:inline">Send</span>
         </button>
       </form>

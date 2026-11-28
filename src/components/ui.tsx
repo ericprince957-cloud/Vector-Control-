@@ -5,14 +5,14 @@ import { cn } from '@/lib/utils';
 /* ───────────────────────────── Surfaces ───────────────────────────── */
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('vc-glass vc-glass-hover vc-dashboard-card rounded-2xl', className)} {...props} />;
+  return <div className={cn('vc-panel', className)} {...props} />;
 }
 
 export function CardHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-3">
       <div className="min-w-0">
-        <h2 className="text-[13px] font-semibold tracking-wide">{title}</h2>
+        <h2 className="vc-eyebrow !text-[11px] !text-text">{title}</h2>
         {subtitle ? <p className="mt-0.5 text-xs text-muted">{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -45,7 +45,7 @@ const dotStyles: Record<Tone, string> = {
 /** Compact status indicator: coloured dot + label inside a hairline pill. */
 export function Badge({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: Tone }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize leading-4', toneStyles[tone])}>
+    <span className={cn('inline-flex items-center gap-1.5 rounded-[4px] border bg-surface-2/60 px-1.5 py-0.5 text-[11px] font-medium capitalize leading-4', toneStyles[tone])}>
       <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', dotStyles[tone])} />
       {children}
     </span>
@@ -55,7 +55,7 @@ export function Badge({ children, tone = 'neutral' }: { children: React.ReactNod
 /* ───────────────────────────── Form controls ───────────────────────────── */
 
 const fieldStyles =
-  'w-full rounded-[5px] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-muted/60 focus:border-gold/70 focus:outline-none focus-visible:outline-none disabled:opacity-60 min-h-10';
+  'w-full rounded-[12px] border border-line-strong bg-surface-2 px-3.5 py-2 text-sm text-text placeholder:text-muted/60 focus:border-gold/70 focus:outline-none focus-visible:outline-none disabled:opacity-60 min-h-10';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input(props, ref) {
   return <input ref={ref} {...props} className={cn(fieldStyles, props.className)} />;
@@ -101,9 +101,9 @@ type Variant = 'primary' | 'ghost' | 'danger' | 'subtle';
 type Size = 'md' | 'sm';
 
 const buttonBase =
-  'inline-flex items-center justify-center gap-2 rounded-[5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap';
+  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap';
 const buttonVariants: Record<Variant, string> = {
-  primary: 'bg-gold text-black hover:bg-gold-light font-semibold',
+  primary: 'bg-gold text-on-gold hover:bg-gold-light font-semibold',
   ghost: 'border border-line-strong text-text hover:border-gold/60 hover:text-gold',
   subtle: 'text-muted hover:bg-surface-3 hover:text-text',
   danger: 'border border-red-900 text-danger hover:bg-red-950/40'
@@ -146,7 +146,7 @@ export function Table({ children, minWidth = 640 }: { children: React.ReactNode;
 
 export function TH({ children, className }: { children?: React.ReactNode; className?: string }) {
   return (
-    <th scope="col" className={cn('whitespace-nowrap border-b border-line bg-surface px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted', className)}>
+    <th scope="col" className={cn('sticky top-0 whitespace-nowrap border-b border-line bg-surface-2 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted', className)}>
       {children}
     </th>
   );
@@ -193,16 +193,18 @@ export function Notice({ tone = 'neutral', children }: { tone?: 'neutral' | 'war
 
 /* ───────────────────────────── Metrics ───────────────────────────── */
 
-export function StatCard({ label: statLabel, value, tone, hint }: { label: string; value: string | number; tone?: 'gold' | 'green' | 'red'; hint?: string }) {
-  return (
-    <Card className="vc-glass vc-glass-hover vc-dashboard-card rounded-2xl p-5">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{statLabel}</p>
-      <p className={cn('mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums', tone === 'gold' && 'text-gold', tone === 'green' && 'text-success', tone === 'red' && 'text-danger')}>
+export function StatCard({ label: statLabel, value, tone, hint, href }: { label: string; value: string | number; tone?: 'gold' | 'green' | 'red'; hint?: string; href?: string }) {
+  const inner = (
+    <>
+      <p className="vc-eyebrow">{statLabel}</p>
+      <p className={cn('vc-num mt-2 truncate text-[26px] font-semibold leading-none', tone === 'gold' && 'text-gold', tone === 'green' && 'text-success', tone === 'red' && 'text-danger')}>
         {value}
       </p>
-      {hint ? <p className="mt-1 text-[11px] text-muted/80">{hint}</p> : null}
-    </Card>
+      {hint ? <p className="mt-2 text-[11px] text-muted">{hint}</p> : null}
+    </>
   );
+  const cls = cn('vc-panel min-w-[150px] flex-1 p-4', tone && 'vc-panel-key', href && 'block transition-colors hover:border-gold/40');
+  return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
 /** Definition list row used in detail panels. */

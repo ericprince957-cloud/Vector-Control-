@@ -5,6 +5,8 @@ import { requireProfile } from '@/lib/auth';
 import { formatNGN, formatDate, monthKey } from '@/lib/utils';
 import { Card, CardHeader, StatCard, EmptyState, Badge, ErrorState } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { StaffHome } from './staff-home';
+import { CommandCenterView, type CCData } from './command-center-view';
 import { MonthlyBars, TrendLine, DonutChart } from '@/components/charts';
 import { label } from '@/lib/constants';
 import { netAmount, one, paymentTone, prospectTone, projectTone } from '@/lib/ui-helpers';
@@ -19,16 +21,23 @@ type FinancialOverview = {
   outstanding_balance: number;
 };
 
+function greeting() {
+  const h = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }));
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 type Deadline = { key: string; when: string; title: string; kind: string; href: string };
 
 export default async function OverviewPage() {
   const profile = await requireProfile();
-  const canViewFinance = profile.role !== 'staff';
+  if (profile.role === 'staff') return <StaffHome profile={profile} />;
+  const canViewFinance = true; // staff are handled by StaffHome above
   const isFounder = profile.role === 'founder';
   const supabase = await createClient();
 
   const empty = Promise.resolve({ data: null as null, error: null });
-  const [finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes] = await Promise.all([
+  const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes] = await Promise.all([
+    isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('prospects').select('id, company_name, status, next_follow_up_at, created_at, industry').order('created_at', { ascending: false }),
     supabase.from('deals').select('id, title, status, deal_value, expected_close_date, prospect:prospects(company_name)'),
@@ -36,7 +45,7 @@ export default async function OverviewPage() {
       ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at, client_name, deal:deals(title)').order('paid_at', { ascending: false })
       : empty,
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
-    supabase.from('tasks').select('id, title, status, due_at, project_id'),
+    supabase.from('tasks').select('id, title, status, priority, due_at, project_id'),
     supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value, completed_at'),
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
@@ -104,7 +113,9 @@ export default async function OverviewPage() {
   const overdueProjects = activeProjects.filter((p) => p.due_date && p.due_date < today);
   const pendingPayments = payments.filter((p) => p.status === 'pending');
   const failedPayments = payments.filter((p) => p.status === 'failed');
+  const pendingCommissions = (commRes as { count?: number | null }).count ?? 0;
   const alerts: { key: string; text: string; href: string; tone: 'red' | 'amber' }[] = [
+    ...(pendingCommissions ? [{ key: 'pc', text: `${pendingCommissions} commission${pendingCommissions > 1 ? 's' : ''} awaiting your approval`, href: '/commissions', tone: 'amber' as const }] : []),
     ...(overdueProjects.length ? [{ key: 'op', text: `${overdueProjects.length} project${overdueProjects.length > 1 ? 's' : ''} past the due date`, href: '/projects', tone: 'red' as const }] : []),
     ...(overdueTasks.length ? [{ key: 'ot', text: `${overdueTasks.length} overdue task${overdueTasks.length > 1 ? 's' : ''}`, href: '/tasks', tone: 'red' as const }] : []),
     ...(canViewFinance && (fin?.outstanding_balance ?? 0) > 0 ? [{ key: 'ob', text: `${formatNGN(fin?.outstanding_balance)} outstanding from clients`, href: '/finance', tone: 'amber' as const }] : []),
@@ -114,184 +125,35 @@ export default async function OverviewPage() {
 
   const activity = (activityRes.data ?? []) as unknown as Record<string, unknown>[];
 
+  const data: CCData = {
+    firstName: profile.full_name?.split(' ')[0] ?? 'there',
+    dateText: new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }),
+    roleLabel: isFounder ? 'Founder · Command center' : 'Admin · Command center',
+    balance: availableBalance,
+    counts: {
+      activeDeals: activeDeals.length, liveClients: liveClientCount, projectsTotal: projects.length,
+      projectsActive: activeProjects.length, projectsDone: completedProjects.length,
+      prospects: prospects.length, won: wonDeals.length, openTasks: openTasks.length
+    },
+    conversion: conversionRate,
+    monthly: monthly.map(({ month, revenue, expenses: ex }) => ({ month, revenue, expenses: ex })),
+    pipeline,
+    alerts,
+    tasks: [...openTasks].sort((x, y) => (x.due_at ?? '9').localeCompare(y.due_at ?? '9')).map((t) => ({ id: t.id, title: t.title, due_at: t.due_at, priority: (t as { priority?: string }).priority ?? 'medium' })),
+    projects: progress.map((p) => ({ id: p.id, project_name: p.project_name, client_name: p.client_name, status: p.status, done: p.done, total: p.total, pct: p.pct })),
+    payments: payments.map((p) => ({ id: p.id, name: p.client_name || one(p.deal)?.title || 'Direct client', amount: p.amount, status: p.status, refund: p.transaction_type === 'refund', paid_at: p.paid_at })),
+    prospects: prospects.map((p) => ({ id: p.id, company_name: p.company_name, status: p.status, created_at: p.created_at })),
+    activityTitle: isFounder ? 'Recent business activity' : 'Your latest outreach',
+    activity: activity.map((a) => isFounder
+      ? { id: String(a.id), title: `${String(a.action).replace(/_/g, ' ')} · ${label(String(a.entity_type))}`, meta: `${one(a.actor as { full_name: string } | { full_name: string }[] | null)?.full_name ?? 'System'} · ${formatDate(String(a.created_at))}` }
+      : { id: String(a.id), title: `${one(a.prospect as { company_name: string } | { company_name: string }[] | null)?.company_name ?? 'Prospect'} · ${label(String(a.channel))}`, meta: `${label(String(a.outcome ?? 'no_response'))} · ${formatDate(String(a.contacted_at))}` }),
+    deadlines: deadlines.map((x) => ({ ...x, late: x.when < (x.when.length > 10 ? nowIso : today) }))
+  };
+
   return (
     <>
-      <PageHeader title="Dashboard" description="Your business at a glance — money, clients and delivery in one place." />
-
       {loadError ? <div className="mb-6"><ErrorState title="Some figures could not be loaded" message={loadError.message} /></div> : null}
-
-      {canViewFinance ? (
-        <section aria-label="Financial position" className="vc-enter mb-5 space-y-3">
-          <div className="vc-wallet vc-glass relative overflow-hidden rounded-3xl border border-gold/25 p-5 sm:p-7">
-            <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-gold/10" />
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Available balance</p>
-                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(availableBalance)}</p>
-                <p className="mt-2 text-xs text-white/60">Completed project values minus recorded expenses. No manual payment entries.</p>
-              </div>
-              <Link href="/finance" className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-gold/40 px-4 text-xs font-semibold text-gold transition hover:bg-gold/10">Money centre ↗</Link>
-            </div>
-            <div className="relative mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-4">
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Completed project earnings</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(completedProjectValue)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Expenses deducted</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(totalExpenses)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Live clients</p><p className="mt-1 text-lg font-semibold text-white">{liveClientCount}</p></div>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <section aria-label="Operations" className="vc-enter mb-6 flex flex-wrap gap-3">
-        <StatCard label="Active projects" value={activeProjects.length} />
-        <StatCard label="Total prospects" value={prospects.length} />
-        <StatCard label="Live clients" value={liveClientCount} />
-        <StatCard label="Active deals" value={activeDeals.length} tone="gold" />
-        <StatCard label="Conversion rate" value={`${conversionRate.toFixed(1)}%`} hint="Won deals ÷ prospects" />
-        <StatCard label="Pending tasks" value={openTasks.length} tone={overdueTasks.length ? 'red' : undefined} hint={overdueTasks.length ? `${overdueTasks.length} overdue` : undefined} />
-      </section>
-
-      <div className="vc-enter mb-5 flex flex-wrap gap-4">
-        {canViewFinance ? (
-          <Card className="min-w-0 flex-[2_1_340px] overflow-hidden">
-            <CardHeader title="Project earnings & expenses" subtitle="Last 6 months · earnings are added when a project is marked completed" />
-            <div className="p-4"><MonthlyBars data={monthly} revenueName="Completed project earnings" /></div>
-          </Card>
-        ) : (
-          <Card className="lg:col-span-2">
-            <CardHeader title="Prospect acquisition" subtitle="New prospects per month" />
-            <div className="p-4"><TrendLine data={monthly} dataKey="prospects" name="New prospects" /></div>
-          </Card>
-        )}
-        <Card className="min-w-0 flex-[1_1_260px] overflow-hidden">
-          <CardHeader title="Sales pipeline" subtitle="Deals by stage" />
-          <div className="p-4"><DonutChart data={pipeline} /></div>
-        </Card>
-      </div>
-
-      <div className="vc-enter mb-4 flex flex-wrap gap-4">
-        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
-          <CardHeader title="Important alerts" />
-          {alerts.length === 0 ? <EmptyState title="Nothing needs attention" /> : (
-            <ul>
-              {alerts.map((a) => (
-                <li key={a.key} className="border-b border-line/60 last:border-0">
-                  <Link href={a.href} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-2">
-                    <Badge tone={a.tone}>{a.tone === 'red' ? 'Urgent' : 'Review'}</Badge>
-                    <span className="min-w-0">{a.text}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
-          <CardHeader title="Upcoming deadlines" subtitle="Next 14 days and overdue" />
-          {deadlines.length === 0 ? <EmptyState title="No upcoming deadlines" /> : (
-            <ul>
-              {deadlines.map((d) => (
-                <li key={d.key} className="border-b border-line/60 last:border-0">
-                  <Link href={d.href} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
-                    <span className="min-w-0">
-                      <span className="block truncate">{d.title}</span>
-                      <span className="text-[11px] text-muted">{d.kind}</span>
-                    </span>
-                    <span className={`shrink-0 text-xs ${d.when < (d.when.length > 10 ? nowIso : today) ? 'text-danger' : 'text-muted'}`}>{formatDate(d.when)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
-          <CardHeader title="Project progress" subtitle="Share of linked tasks completed" action={<Link href="/projects" className="text-xs text-gold hover:text-gold-light">All projects</Link>} />
-          {progress.length === 0 ? <EmptyState title="No active projects" /> : (
-            <ul>
-              {progress.map((p) => (
-                <li key={p.id} className="border-b border-line/60 px-4 py-3 last:border-0">
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate">{p.project_name}</span>
-                    <Badge tone={projectTone[p.status]}>{label(p.status)}</Badge>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={p.pct ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.project_name} progress`}>
-                      <div className="h-full bg-gold" style={{ width: `${p.pct ?? 0}%` }} />
-                    </div>
-                    <span className="w-20 text-right text-[11px] text-muted">{p.pct === null ? 'No tasks' : `${p.done}/${p.total} tasks`}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      <div className="vc-enter flex flex-wrap gap-4">
-        {canViewFinance ? (
-          <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
-            <CardHeader title="Recent transactions" action={<Link href="/finance" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
-            {payments.length === 0 ? <EmptyState title="No payments recorded" /> : (
-              <ul>
-                {payments.slice(0, 6).map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 border-b border-line/60 px-4 py-2.5 text-sm last:border-0">
-                    <span className="min-w-0">
-                      <span className="block truncate">{p.client_name || one(p.deal)?.title || 'Direct client'}</span>
-                      <span className="text-[11px] text-muted">{formatDate(p.paid_at)}</span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={`tabular-nums ${p.transaction_type === 'refund' ? 'text-danger' : ''}`}>{p.transaction_type === 'refund' ? '−' : ''}{formatNGN(p.amount)}</span>
-                      <Badge tone={paymentTone[p.status]}>{p.status}</Badge>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        ) : null}
-
-        <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
-          <CardHeader title="Recent prospects" action={<Link href="/prospects" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
-          {prospects.length === 0 ? <EmptyState title="No prospects yet" hint="Add your first prospect from the Prospects page." /> : (
-            <ul>
-              {prospects.slice(0, 6).map((p) => (
-                <li key={p.id} className="border-b border-line/60 last:border-0">
-                  <Link href={`/prospects/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
-                    <span className="min-w-0">
-                      <span className="block truncate">{p.company_name}</span>
-                      <span className="text-[11px] text-muted">{formatDate(p.created_at)}</span>
-                    </span>
-                    <Badge tone={prospectTone[p.status]}>{label(p.status)}</Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
-          <CardHeader title="Recent business activity" subtitle={isFounder ? 'Latest recorded changes' : 'Your latest outreach'} />
-          {activity.length === 0 ? <EmptyState title="No activity recorded yet" /> : (
-            <ul>
-              {activity.map((a) => (
-                <li key={String(a.id)} className="border-b border-line/60 px-4 py-2.5 text-sm last:border-0">
-                  {isFounder ? (
-                    <>
-                      <p><span className="capitalize">{String(a.action).replace(/_/g, ' ')}</span> <span className="text-muted">· {label(String(a.entity_type))}</span></p>
-                      <p className="text-[11px] text-muted">{one(a.actor as { full_name: string } | { full_name: string }[] | null)?.full_name ?? 'System'} · {formatDate(String(a.created_at))}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p>{one(a.prospect as { company_name: string } | { company_name: string }[] | null)?.company_name ?? 'Prospect'} <span className="text-muted">· {label(String(a.channel))}</span></p>
-                      <p className="text-[11px] text-muted">{label(String(a.outcome ?? 'no_response'))} · {formatDate(String(a.contacted_at))}</p>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+      <CommandCenterView d={data} />
     </>
   );
 }

@@ -7,10 +7,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard, Users, Send, Handshake, FolderKanban, Wallet, Receipt, Percent, Landmark,
   XCircle, CheckSquare, BarChart3, UsersRound, Settings, ScrollText, Menu, X, LogOut,
-  PanelLeftClose, PanelLeftOpen, Search, Bell, ChevronDown, ShieldCheck, Sun, Moon, StickyNote, MessagesSquare, Building2, Building, Inbox, Briefcase, UserPlus
+  PanelLeftClose, PanelLeftOpen, Search, Bell, ChevronDown, ChevronRight, Plus, ShieldCheck, Sun, Moon, StickyNote, MessagesSquare, Building2, Building, Inbox, Briefcase, UserPlus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ToastProvider } from './toast';
+import { CommandPalette, type Command } from './command-palette';
 
 export type ShellAlert = { id: string; label: string; href: string; tone: 'red' | 'amber' | 'gold' };
 
@@ -133,14 +134,14 @@ function NavLinks({ role, collapsed, onNavigate, isRealty = false }: { role: Rol
   const pathname = usePathname();
   const groups = isRealty ? REALTY_NAV : NAV;
   return (
-    <nav aria-label="Primary" className="vc-scroll flex-1 overflow-y-auto px-2 pb-4">
+    <nav aria-label="Primary" className="vc-scroll flex-1 overflow-y-auto px-4 pb-4">
       {groups.map((group) => {
         const items = group.items.filter((i) => visible(i, role));
         if (!items.length) return null;
         return (
           <div key={group.title} className="mt-4 first:mt-1">
             {!collapsed ? (
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted/70">{group.title}</p>
+              <p className="vc-eyebrow px-3 pb-1.5 !text-muted/60">{group.title}</p>
             ) : (
               <div className="mx-3 mb-1 border-t border-line" aria-hidden />
             )}
@@ -155,9 +156,9 @@ function NavLinks({ role, collapsed, onNavigate, isRealty = false }: { role: Rol
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'flex min-h-10 items-center gap-3 rounded-[5px] px-3 py-2 text-sm transition-colors',
+                        'relative flex min-h-10 items-center gap-3 rounded-full px-3.5 py-1.5 text-[13px] transition-colors',
                         collapsed && 'justify-center px-0',
-                        active ? 'bg-surface-3 text-gold' : 'text-muted hover:bg-surface-2 hover:text-text'
+                        active ? 'bg-nav font-medium text-nav-fg shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text'
                       )}
                     >
                       <item.icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden />
@@ -198,10 +199,10 @@ function NotificationMenu({ alerts }: { alerts: ShellAlert[] }) {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen(!open)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-[5px] text-muted hover:bg-surface-2 hover:text-text"
+        className="vc-roundbtn relative"
       >
         <Bell size={18} aria-hidden />
-        {alerts.length ? <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-gold" aria-hidden /> : null}
+        {alerts.length ? <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" aria-hidden /> : null}
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[6px] border border-line-strong bg-surface shadow-xl shadow-black/60">
@@ -239,12 +240,12 @@ function UserMenu({ fullName, email, role, logout }: { fullName: string; email: 
         aria-haspopup="menu"
         aria-label="Account menu"
         onClick={() => setOpen(!open)}
-        className="flex min-h-10 items-center gap-2 rounded-[5px] px-2 hover:bg-surface-2"
+        className="flex min-h-10 items-center gap-2 rounded-full pr-2 hover:bg-surface-2"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gold/50 text-[11px] font-semibold text-gold">{initials}</span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-nav text-xs font-semibold text-nav-fg">{initials}</span>
         <span className="hidden text-left leading-tight sm:block">
           <span className="block max-w-32 truncate text-xs font-medium">{fullName}</span>
-          <span className="block text-[10px] capitalize text-gold">{role}</span>
+          <span className="block text-[10px] capitalize text-muted">{role}</span>
         </span>
         <ChevronDown size={14} className="hidden text-muted sm:block" aria-hidden />
       </button>
@@ -268,6 +269,57 @@ function UserMenu({ fullName, email, role, logout }: { fullName: string; email: 
   );
 }
 
+const LABELS: Record<string, string> = Object.fromEntries(
+  [...NAV, ...REALTY_NAV].flatMap((g) => g.items.map((i) => [i.href.split('/').filter(Boolean)[0] === 'realty' ? i.href : i.href, i.label]))
+);
+
+function Breadcrumbs({ pathname }: { pathname: string }) {
+  const parts = pathname.split('/').filter(Boolean);
+  const isRealty = parts[0] === 'realty';
+  const root = isRealty ? 'Vectors Realty' : 'Vector Codes';
+  const section = '/' + parts.slice(0, isRealty ? 2 : 1).join('/');
+  const sectionLabel = LABELS[section] ?? (parts[isRealty ? 1 : 0] ?? 'Overview').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const detail = parts.length > (isRealty ? 2 : 1);
+  return (
+    <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-xs text-muted md:flex">
+      <span>{root}</span>
+      <ChevronRight size={12} aria-hidden />
+      {detail ? <Link href={section} className="hover:text-gold">{sectionLabel}</Link> : <span className="font-medium text-text">{sectionLabel}</span>}
+      {detail ? <><ChevronRight size={12} aria-hidden /><span className="font-medium text-text">Details</span></> : null}
+    </nav>
+  );
+}
+
+const QUICK_CREATE: { label: string; href: string; roles?: Role[] }[] = [
+  { label: 'New prospect', href: '/prospects' },
+  { label: 'Log outreach', href: '/outreach' },
+  { label: 'New task', href: '/tasks' },
+  { label: 'New note', href: '/notes' },
+  { label: 'Record expense', href: '/expenses', roles: ['founder', 'admin'] },
+  { label: 'New project', href: '/projects', roles: ['founder', 'admin'] }
+];
+
+function QuickCreate({ role }: { role: Role }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useOutsideClose(ref, () => setOpen(false), open);
+  return (
+    <div ref={ref} className="relative hidden sm:block">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex h-10 items-center gap-1.5 rounded-full bg-gold px-5 text-xs font-semibold text-on-gold hover:bg-gold-light">
+        <Plus size={14} aria-hidden /> Create
+      </button>
+      {open ? (
+        <div role="menu" className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-[8px] border border-line-strong bg-surface py-1 shadow-xl shadow-black/50">
+          {QUICK_CREATE.filter((q) => !q.roles || q.roles.includes(role)).map((q) => (
+            <Link key={q.label} href={q.href} role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-text">{q.label}</Link>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function AppShell({ role, fullName, email, alerts, mustChangePassword = false, logout, children }: {
   role: Role;
   fullName: string;
@@ -279,8 +331,8 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const [query, setQuery] = useState('');
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const router = useRouter();
   const pathname = usePathname();
   const isRealty = pathname.startsWith('/realty');
@@ -290,12 +342,19 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
     try { setCollapsed(localStorage.getItem('vc-sidebar') === 'collapsed'); } catch { /* storage unavailable */ }
     try {
       const saved = localStorage.getItem('vc-theme');
-      const next = saved === 'light' ? 'light' : 'dark';
+      const next = saved === 'dark' ? 'dark' : 'light';
       setTheme(next);
       document.documentElement.dataset.theme = next;
-    } catch { document.documentElement.dataset.theme = 'dark'; }
+    } catch { document.documentElement.dataset.theme = 'light'; }
   }, []);
   useEffect(() => { setDrawer(false); }, [pathname]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen((v) => !v); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -310,15 +369,15 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
     try { localStorage.setItem('vc-sidebar', next ? 'collapsed' : 'open'); } catch { /* ignore */ }
   }
 
-  function search(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
-    router.push(q ? `/prospects?q=${encodeURIComponent(q)}` : '/prospects');
-  }
+  const commands: Command[] = [
+    ...(isRealty ? REALTY_NAV : NAV).flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.href, label: i.label, group: 'Go to · ' + g.title, href: i.href }))),
+    ...QUICK_CREATE.filter((q) => !q.roles || q.roles.includes(role)).map((q) => ({ id: 'c-' + q.label, label: q.label, group: 'Create', href: q.href })),
+    { id: 'theme', label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', group: 'Preferences', run: toggleTheme }
+  ];
 
   return (
     <ToastProvider>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-black">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-on-gold">
         Skip to content
       </a>
 
@@ -329,16 +388,23 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
           collapsed ? 'w-[68px]' : 'w-60'
         )}
       >
-        <div className={cn('flex h-14 shrink-0 items-center border-b border-line', collapsed ? 'justify-center' : 'justify-between gap-2 px-4')}>
+        <div className={cn('flex h-[72px] shrink-0 items-center', collapsed ? 'justify-center' : 'justify-between gap-2 px-5')}>
           <Brand collapsed={collapsed} company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
           {role === 'founder' && !collapsed ? <CompanySwitcher isRealty={isRealty} /> : null}
         </div>
         <NavLinks role={role} collapsed={collapsed} isRealty={isRealty} />
+        {!collapsed ? (
+          <div className="mx-4 mb-2 flex items-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-[11px] text-muted">
+            <span className="vc-led vc-led-live" aria-hidden />
+            <span className="flex-1 truncate">Operational</span>
+            <span className="capitalize text-gold">{role}</span>
+          </div>
+        ) : null}
         <button
           type="button"
           onClick={toggle}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="flex h-11 items-center justify-center gap-2 border-t border-line text-xs text-muted hover:text-text"
+          className="flex h-11 items-center justify-center gap-2 text-xs text-muted hover:text-text"
         >
           {collapsed ? <PanelLeftOpen size={16} aria-hidden /> : <><PanelLeftClose size={16} aria-hidden /> Collapse</>}
         </button>
@@ -363,34 +429,33 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
         </div>
       ) : null}
 
-      <div className={cn('min-h-screen transition-[padding] duration-150', collapsed ? 'lg:pl-[68px]' : 'lg:pl-60')}>
+      <div className={cn('min-h-screen transition-[padding] duration-150', collapsed ? 'lg:pl-[100px]' : 'lg:pl-[272px]')}>
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
         {/* Top navigation */}
-        <header className="vc-topbar sticky top-3 z-20 mx-3 flex min-h-14 items-center gap-2 rounded-2xl px-3 sm:mx-6 sm:px-5">
+        <header className="vc-topbar flex h-[72px] items-center gap-2 px-3 sm:px-8">
           <button type="button" aria-label="Open menu" onClick={() => setDrawer(true)} className="flex h-10 w-10 items-center justify-center rounded-[5px] text-muted hover:bg-surface-2 lg:hidden">
             <Menu size={20} />
           </button>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
             <Brand collapsed company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
-            {role === 'founder' ? <CompanySwitcher isRealty={isRealty} compact /> : null}
           </div>
+          <Breadcrumbs pathname={pathname} />
 
-          <form onSubmit={search} role="search" className="ml-1 flex-1 sm:max-w-md">
-            <label htmlFor="global-search" className="sr-only">Search prospects</label>
-            <div className="relative">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-              <input
-                id="global-search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search prospects…"
-                className="min-h-10 w-full rounded-[5px] border border-line bg-surface pl-9 pr-3 text-sm placeholder:text-muted/60 focus:border-gold/60 focus:outline-none"
-              />
-            </div>
-          </form>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command search"
+            className="vc-roundbtn ml-auto !w-10 sm:ml-4 sm:!w-60 sm:justify-start sm:gap-2 sm:px-4 text-xs !text-muted"
+          >
+            <Search size={14} aria-hidden />
+            <span className="hidden flex-1 text-left sm:block">Search or jump to…</span>
+            <span className="vc-kbd hidden sm:inline">Ctrl K</span>
+          </button>
 
-          <div className="ml-auto flex items-center gap-1">
-            <button type="button" onClick={toggleTheme} aria-label={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"} title={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"} className="flex h-10 w-10 items-center justify-center rounded-[5px] text-muted hover:bg-surface-2 hover:text-text">
-              {theme === "dark" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
+          <div className="flex items-center gap-2">
+            <QuickCreate role={role} />
+            <button type="button" onClick={toggleTheme} aria-label={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"} className="vc-roundbtn">
+              {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
             </button>
             <NotificationMenu alerts={alerts} />
             <UserMenu fullName={fullName} email={email} role={role} logout={logout} />
@@ -401,11 +466,11 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
           <div role="alert" className="sticky top-0 z-30 border-b border-amber-700 bg-amber-950 px-4 py-2.5 text-sm text-amber-100">
             <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2">
               <p><strong className="font-semibold">Change your password as soon as you log in.</strong> Your account is still using the temporary default password.</p>
-              <Link href="/reset-password" className="rounded-[5px] bg-gold px-3 py-1 text-xs font-semibold text-black hover:bg-gold-light">Change password</Link>
+              <Link href="/reset-password" className="rounded-[5px] bg-gold px-3 py-1 text-xs font-semibold text-on-gold hover:bg-gold-light">Change password</Link>
             </div>
           </div>
         ) : null}
-        <main id="main" className="mx-auto w-full max-w-[1400px] px-3 py-6 sm:px-6">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-[1400px] px-3 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
     </ToastProvider>
   );

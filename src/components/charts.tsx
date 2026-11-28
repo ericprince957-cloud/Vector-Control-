@@ -49,9 +49,9 @@ export function TrendLine({ data, dataKey, name, height = 220, color = GOLD }: {
       <LineChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="month" {...axis} tickLine={false} axisLine={false} />
-        <YAxis {...axis} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+        <YAxis {...axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} tickFormatter={(v: number) => (v >= 1000 ? Intl.NumberFormat('en', { notation: 'compact' }).format(v) : String(v))} />
         <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabel} />
-        <Line type="monotone" dataKey={dataKey} name={name} stroke={color} strokeWidth={2} dot={{ r: 2, fill: color }} />
+        <Line type="monotone" dataKey={dataKey} name={name} stroke={color} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
       </LineChart>
     </ResponsiveContainer>
   );
