@@ -31,7 +31,7 @@ export async function savePayment(formData: FormData) {
     if (id) {
       const { data: existing, error: lookupError } = await supabase
         .from('payments')
-        .select('status')
+        .select('status, deal_id, project_id')
         .eq('id', id)
         .maybeSingle();
       if (lookupError) throw lookupError;
@@ -44,6 +44,10 @@ export async function savePayment(formData: FormData) {
       if (upErr) throw upErr;
       revalidatePath('/finance');
       revalidatePath('/overview');
+      if (existing.deal_id) revalidatePath(`/deals/${existing.deal_id}`);
+      if (existing.project_id) revalidatePath(`/projects/${existing.project_id}`);
+      if (values.deal_id) revalidatePath(`/deals/${values.deal_id}`);
+      if (values.project_id) revalidatePath(`/projects/${values.project_id}`);
       return withAuditWarning('Payment updated', await audit('update', 'payment', id, { amount: data.amount, status: data.status, type: data.transaction_type }));
     }
 
@@ -51,6 +55,8 @@ export async function savePayment(formData: FormData) {
     if (inErr) throw inErr;
     revalidatePath('/finance');
     revalidatePath('/overview');
+    if (values.deal_id) revalidatePath(`/deals/${values.deal_id}`);
+    if (values.project_id) revalidatePath(`/projects/${values.project_id}`);
     return withAuditWarning(
       data.transaction_type === 'refund' ? 'Refund recorded' : 'Payment recorded',
       await audit('create', 'payment', created.id, { amount: data.amount, status: data.status, type: data.transaction_type })
