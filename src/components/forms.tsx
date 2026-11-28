@@ -169,11 +169,11 @@ export function ProjectDialog({ action, deals, staff, liveClients, project, isFo
         <Field label="Project name *"><Input name="project_name" required defaultValue={project?.project_name} /></Field>
         <Field label="Live client *"><Select name="live_client_id" required defaultValue={project?.live_client_id ?? ''}><option value="">Select an existing live client</option>{people(liveClients)}</Select></Field>
         <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
-        <Field label="Contract value (₦)" hint={project?.deal_id ? 'Edit the linked deal value to change this contract.' : isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder || Boolean(project?.deal_id)} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
+        <Field label="Contract value (₦)" hint={project?.deal_id ? 'Edit the linked deal value to change this contract.' : isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder || Boolean(project?.deal_id) || project?.status === 'completed'} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
         <Field label="Start date"><Input name="start_date" type="date" defaultValue={day(project?.start_date)} /></Field>
         <Field label="Due date"><Input name="due_date" type="date" defaultValue={day(project?.due_date)} /></Field>
         <Field label="Assigned to"><Select name="assigned_to" defaultValue={project?.assigned_to ?? ''}><option value="">Unassigned</option>{people(staff)}</Select></Field>
-        <Field label="Status"><Select name="status" defaultValue={project?.status ?? 'not_started'}>{PROJECT_STATUS_CHOICES.map((st) => <option key={st} value={st}>{st === 'review' ? 'Under review' : label(st)}</option>)}</Select></Field>
+        {project?.status === 'completed' ? <><input type="hidden" name="status" value="completed" /><Field label="Status"><Input value="Completed · balance credit locked" readOnly /></Field></> : <Field label="Status"><Select name="status" defaultValue={project?.status ?? 'not_started'}>{PROJECT_STATUS_CHOICES.map((st) => <option key={st} value={st}>{st === 'review' ? 'Under review' : label(st)}</option>)}</Select></Field>}
         <Field label="Description" className="sm:col-span-2"><Textarea name="description" defaultValue={project?.description ?? ''} /></Field>
       </div>
     </FormDialog>
