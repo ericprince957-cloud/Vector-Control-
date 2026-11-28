@@ -116,3 +116,60 @@ export async function updateProjectStatus(formData: FormData) {
     return withAuditWarning(`Status set to ${status === 'review' ? 'under review' : status.replace(/_/g, ' ')}`, await audit('status_change', 'project', id, { status }));
   });
 }
+
+/** Start delivery only when the founder explicitly begins work on a won deal. */
+export async function startProjectFromDeal(formData: FormData) {
+  return runAction(async (profile) => {
+    if (profile.role !== 'founder') throw new Error('Only the founder can start a client project.');
+    const dealId = String(formData.get('deal_id') ?? '').trim();
+    if (!dealId) throw new Error('Deal is missing.');
+    const supabase = await createClient();
+    const { data: deal, error: dealError } = await supabase
+      .from('deals')
+      .select('id, title, deal_value, currency, prospect_id, assigned_to, created_by, status, description, prospect:prospects(company_name)')
+      .eq('id', dealId)
+      .maybeSingle();
+    if (dealError) throw dealError;
+    if (!deal) throw new Error('Deal not found.');
+    if (deal.status !== 'won') throw new Error('Only a won deal can be started as a client project.');
+
+    const { data: existing, error: existingError } = await supabase
+      .from('projects').select('id').eq('deal_id', dealId).maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) {
+      revalidatePath('/projects');
+      return 'A project already exists for this deal.';
+    }
+
+    const related = Array.isArray(deal.prospect) ? deal.prospect[0] : deal.prospect;
+    const clientName = related?.company_name || deal.title;
+    const { data: created, error: createError } = await supabase.from('projects').insert({
+      deal_id: deal.id,
+      prospect_id: deal.prospect_id,
+      client_name: clientName,
+      project_name: deal.title,
+      description: deal.description || '',
+      contract_value: deal.deal_value,
+      currency: deal.currency,
+      status: 'in_progress',
+      start_date: new Date().toISOString().slice(0, 10),
+      assigned_to: deal.assigned_to,
+      created_by: profile.id
+    }).select('id').single();
+    if (createError) throw createError;
+
+    const { error: paymentError } = await supabase.from('payments')
+      .update({ project_id: created.id })
+      .eq('deal_id', dealId)
+      .is('project_id', null);
+    if (paymentError) throw paymentError;
+
+    revalidatePath('/projects');
+    revalidatePath(`/projects/${created.id}`);
+    revalidatePath('/deals');
+    revalidatePath(`/deals/${dealId}`);
+    revalidatePath('/finance');
+    revalidatePath('/overview');
+    return withAuditWarning('Project started. It is now visible in Projects.', await audit('create', 'project', created.id, { deal_id: dealId, source: 'start_project' }));
+  });
+}
