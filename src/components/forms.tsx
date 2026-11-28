@@ -148,9 +148,9 @@ export function DealDialog({ action, prospects, staff, isFounder, deal }: { acti
 
 /* ───────────────────────────── Projects ───────────────────────────── */
 
-type ProjectRow = { id: string; project_name: string; client_name: string | null; deal_id: string | null; description: string | null; contract_value: number | string; start_date: string | null; due_date: string | null; assigned_to: string | null; status: string };
+type ProjectRow = { id: string; project_name: string; client_name: string | null; live_client_id?: string | null; deal_id: string | null; description: string | null; contract_value: number | string; start_date: string | null; due_date: string | null; assigned_to: string | null; status: string };
 
-export function ProjectDialog({ action, deals, staff, project, isFounder = true }: { action: Action; deals: Opt[]; staff: Opt[]; project?: ProjectRow; isFounder?: boolean }) {
+export function ProjectDialog({ action, deals, staff, liveClients, project, isFounder = true }: { action: Action; deals: Opt[]; staff: Opt[]; liveClients: Opt[]; project?: ProjectRow; isFounder?: boolean }) {
   const edit = Boolean(project);
   const dealChoices = project?.deal_id && !deals.some((d) => d.id === project.deal_id) ? [...deals, { id: project.deal_id, name: 'Linked deal' }] : deals;
   return (
@@ -168,13 +168,29 @@ export function ProjectDialog({ action, deals, staff, project, isFounder = true 
       <div className={grid}>
         <Field label="Project name *"><Input name="project_name" required defaultValue={project?.project_name} /></Field>
         <Field label="Client"><Input name="client_name" defaultValue={project?.client_name ?? ''} /></Field>
-        <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
+        <input type="hidden" name="client_name" value={project?.client_name ?? ''} />\n        <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
         <Field label="Contract value (₦)" hint={project?.deal_id ? 'Edit the linked deal value to change this contract.' : isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder || Boolean(project?.deal_id)} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
         <Field label="Start date"><Input name="start_date" type="date" defaultValue={day(project?.start_date)} /></Field>
         <Field label="Due date"><Input name="due_date" type="date" defaultValue={day(project?.due_date)} /></Field>
         <Field label="Assigned to"><Select name="assigned_to" defaultValue={project?.assigned_to ?? ''}><option value="">Unassigned</option>{people(staff)}</Select></Field>
         <Field label="Status"><Select name="status" defaultValue={project?.status ?? 'not_started'}>{PROJECT_STATUS_CHOICES.map((st) => <option key={st} value={st}>{st === 'review' ? 'Under review' : label(st)}</option>)}</Select></Field>
         <Field label="Description" className="sm:col-span-2"><Textarea name="description" defaultValue={project?.description ?? ''} /></Field>
+      </div>
+    </FormDialog>
+  );
+}
+
+
+/* ─────────────────────────── Live clients ─────────────────────────── */
+export function LiveClientDialog({ action }: { action: Action }) {
+  return (
+    <FormDialog title="Add live client" description="Register a real client before creating their project." triggerLabel="Add live client" action={action} submitLabel="Save client">
+      <div className={grid}>
+        <Field label="Client / business name *"><Input name="client_name" required minLength={2} /></Field>
+        <Field label="Contact person"><Input name="contact_name" /></Field>
+        <Field label="Phone / WhatsApp"><Input name="phone" type="tel" /></Field>
+        <Field label="Email"><Input name="email" type="email" /></Field>
+        <Field label="Notes" className="sm:col-span-2"><Textarea name="notes" /></Field>
       </div>
     </FormDialog>
   );
