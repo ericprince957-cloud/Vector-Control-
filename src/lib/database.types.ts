@@ -347,13 +347,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
+      },
       live_clients: {
         Row: { id: string; client_name: string; contact_name: string | null; phone: string | null; email: string | null; notes: string | null; is_active: boolean; created_by: string; created_at: string; updated_at: string }
         Insert: { id?: string; client_name: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
         Update: { id?: string; client_name?: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
         Relationships: [{ foreignKeyName: "live_clients_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      }
+      },
       notes: {
         Row: {
           body: string
