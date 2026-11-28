@@ -52,19 +52,19 @@ export default async function DealsPage() {
 
       {error ? <ErrorState title="Could not load deals" message={error.message} /> : null}
 
-      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="mb-4 flex flex-wrap gap-3">
         <StatCard label="Open pipeline value" value={formatNGN(openValue)} tone="gold" hint="Expected — not revenue until paid" />
         <StatCard label="Won value" value={formatNGN(sum('won'))} tone="green" />
         <StatCard label="Lost value" value={formatNGN(sum('lost'))} tone="red" />
         <StatCard label="Win rate" value={`${winRate.toFixed(0)}%`} hint="Won ÷ (won + lost)" />
       </section>
 
-      <div className="vc-scroll -mx-3 overflow-x-auto px-3 pb-3 sm:mx-0 sm:px-0">
-        <div className="flex gap-3" style={{ minWidth: 'max-content' }}>
+      <div className="pb-3">
+        <div className="flex flex-wrap items-start gap-3">
           {STAGES.map((stage) => {
             const stageDeals = list.filter((d) => d.status === stage);
             return (
-              <section key={stage} aria-label={`${label(stage)} deals`} className="w-[17.5rem] shrink-0">
+              <section key={stage} aria-label={`${label(stage)} deals`} className="min-w-0 flex-[1_1_17.5rem] max-w-full">
                 <div className="mb-2 flex items-center justify-between px-1">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{label(stage)}</h2>
                   <Badge tone={dealTone[stage]}>{stageDeals.length}</Badge>
