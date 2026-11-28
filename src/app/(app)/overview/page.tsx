@@ -154,7 +154,7 @@ export default async function OverviewPage() {
         {canViewFinance ? (
           <Card className="min-w-0 flex-[2_1_340px] overflow-hidden">
             <CardHeader title="Project earnings & expenses" subtitle="Last 6 months · earnings are added when a project is marked completed" />
-            <div className="p-4"><MonthlyBars data={monthly} /></div>
+            <div className="p-4"><MonthlyBars data={monthly} revenueName="Completed project earnings" /></div>
           </Card>
         ) : (
           <Card className="lg:col-span-2">
