@@ -26,6 +26,10 @@ export async function saveDeal(formData: FormData) {
       assignedTo = prospect?.assigned_to ?? null;
     }
 
+    const { data: prospectRecord, error: prospectRecordError } = await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single();
+    if (prospectRecordError) throw prospectRecordError;
+    const clientName = prospectRecord.company_name || data.title;
+
     const amountPaid = Number(formData.get('amount_paid') ?? 0);
     if (amountPaid > Number(data.deal_value)) throw new Error('Amount paid cannot exceed the deal value.');
 
@@ -52,7 +56,7 @@ export async function saveDeal(formData: FormData) {
       if (upErr) throw upErr;
       if (amountPaid > 0) {
         const { error: payErr } = await supabase.from('payments').insert({
-          deal_id: id, prospect_id: data.prospect_id, client_name: (await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single()).data?.company_name ?? data.title, amount: amountPaid, currency: data.currency,
+          deal_id: id, prospect_id: data.prospect_id, client_name: clientName, amount: amountPaid, currency: data.currency,
           status: 'successful', payment_method: data.initial_payment_method, paid_at: data.initial_paid_at || new Date().toISOString().slice(0, 10),
           transaction_type: 'payment', notes: 'Payment recorded from deal form', recorded_by: profile.id
         });
