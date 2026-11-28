@@ -153,7 +153,7 @@ export async function updateProjectStatus(formData: FormData) {
     revalidatePath('/projects');
     revalidatePath(`/projects/${id}`);
     revalidatePath('/overview');
-    return withAuditWarning(`Status set to ${status === 'review' ? 'under review' : status.replace(/_/g, ' ')}`, await audit('status_change', 'project', id, { status }));
+    return withAuditWarning(status === 'completed' ? 'Project completed — its contract value has been added to your balance.' : `Status set to ${status === 'review' ? 'under review' : status.replace(/_/g, ' ')}`, await audit('status_change', 'project', id, { status }));
   });
 }
 
