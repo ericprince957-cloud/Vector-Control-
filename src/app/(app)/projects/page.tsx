@@ -39,16 +39,17 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   const [{ data: projects, count, error }, { data: allProjects }, { data: tasks }, { data: wonDeals }, { data: staffList }] = await Promise.all([
     query.range(from, to),
-    supabase.from('projects').select('status, due_date, contract_value'),
+    supabase.from('projects').select('status, due_date, contract_value, deal_id'),
     supabase.from('tasks').select('project_id, status').not('project_id', 'is', null),
     supabase.from('deals').select('id, title').eq('status', 'won'),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true)
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
-  const dealOptions = (wonDeals ?? []).map((d) => ({ id: d.id, name: d.title }));
   const rows = projects ?? [];
   const all = allProjects ?? [];
+  const linkedDealIds = new Set(all.map((p) => p.deal_id).filter((id): id is string => Boolean(id)));
+  const dealOptions = (wonDeals ?? []).filter((d) => !linkedDealIds.has(d.id)).map((d) => ({ id: d.id, name: d.title }));
   const active = all.filter((p) => !['completed', 'cancelled'].includes(p.status));
   const overdue = active.filter((p) => p.due_date && p.due_date < today);
   const statusOptions = [...PROJECT_STATUSES.filter((s) => s !== 'under_review'), 'review' as const];
