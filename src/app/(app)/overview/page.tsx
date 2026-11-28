@@ -37,7 +37,7 @@ export default async function OverviewPage() {
       : empty,
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
     supabase.from('tasks').select('id, title, status, due_at, project_id'),
-    supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value'),
+    supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value, completed_at'),
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
@@ -77,7 +77,7 @@ export default async function OverviewPage() {
   for (let i = 5; i >= 0; i--) months.push(new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
   const monthly = months.map((m) => ({
     month: new Date(m + '-01').toLocaleDateString('en', { month: 'short' }),
-    revenue: payments.filter((p) => p.paid_at && monthKey(p.paid_at) === m).reduce((s, p) => s + netAmount(p), 0),
+    revenue: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).reduce((s, p) => s + Number(p.contract_value ?? 0), 0),
     expenses: expenses.filter((e) => monthKey(e.expense_date) === m).reduce((s, e) => s + Number(e.amount), 0),
     prospects: prospects.filter((p) => monthKey(p.created_at) === m).length
   }));
@@ -153,7 +153,7 @@ export default async function OverviewPage() {
       <div className="vc-enter mb-5 flex flex-wrap gap-4">
         {canViewFinance ? (
           <Card className="min-w-0 flex-[2_1_340px] overflow-hidden">
-            <CardHeader title="Revenue analytics" subtitle="Last 6 months · revenue counts successful payments only" />
+            <CardHeader title="Project earnings & expenses" subtitle="Last 6 months · earnings are added when a project is marked completed" />
             <div className="p-4"><MonthlyBars data={monthly} /></div>
           </Card>
         ) : (
