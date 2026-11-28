@@ -7,9 +7,10 @@ import { formatNGN, formatDate } from '@/lib/utils';
 import { Card, CardHeader, Table, TH, TD, Badge, EmptyState, DetailRow, StatCard, Button } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { ActionForm } from '@/components/action-form';
-import { DealDialog } from '@/components/forms';
+import { DealDialog, PaymentDialog } from '@/components/forms';
 import { DealStageControl } from '@/components/deal-controls';
-import { deleteDeal, saveDeal, updateDealStatus, convertDealToProject } from '@/actions/deals';
+import { deleteDeal, saveDeal, updateDealStatus } from '@/actions/deals';
+import { savePayment } from '@/actions/finance';
 import { label } from '@/lib/constants';
 import { dealTone, paymentTone, projectTone, taskTone, one, netAmount } from '@/lib/ui-helpers';
 
@@ -67,15 +68,6 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
         <Badge tone={dealTone[deal.status]}>{label(deal.status)}</Badge>
         <DealDialog action={saveDeal} prospects={prospectOptions} staff={staff} isFounder={isFounder} deal={deal} />
         {isFounder ? <ActionForm action={deleteDeal} confirm={{ title: 'Permanently delete this deal?', description: 'Linked project references and payment ledger links will be detached. Financial transactions remain in the ledger. This cannot be undone.', confirmLabel: 'Delete deal' }}><input type="hidden" name="id" value={deal.id} /><Button type="submit" variant="danger">Delete</Button></ActionForm> : null}
-        {deal.status === 'won' && isFounder && projects.length === 0 ? (
-          <ActionForm
-            action={convertDealToProject}
-            confirm={{ title: 'Create a client project from this deal?', description: 'A new project is created using this deal’s approved value and assignee.', confirmLabel: 'Create project', danger: false }}
-          >
-            <input type="hidden" name="id" value={deal.id} />
-            <Button type="submit">Convert to project</Button>
-          </ActionForm>
-        ) : null}
       </PageHeader>
 
       <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -94,7 +86,10 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
 
           {canViewFinance ? (
             <Card>
-              <CardHeader title="Payments for this deal" />
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+                <CardHeader title="Payments for this deal" />
+                <PaymentDialog action={savePayment} deals={[{ id: deal.id, name: deal.title }]} projects={projects.map((p) => ({ id: p.id, name: p.project_name }))} defaultDealId={deal.id} defaultProjectId={projects[0]?.id} defaultClientName={prospect?.company_name ?? deal.title} />
+              </div>
               {!payments.length ? <EmptyState title="No payments recorded for this deal" /> : (
                 <Table minWidth={520}>
                   <thead><tr><TH>Date</TH><TH>Amount</TH><TH>Method</TH><TH>Status</TH></tr></thead>
