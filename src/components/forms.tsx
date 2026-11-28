@@ -109,7 +109,7 @@ export function DealDialog({ action, prospects, staff, isFounder, deal }: { acti
   return (
     <FormDialog
       title={edit ? 'Edit deal' : 'Create deal'}
-      description={isFounder ? undefined : 'Draft deals and proposed values need founder approval before they are final.'}
+      description={isFounder ? 'Deals track agreed contract value only. Your balance increases when the linked project is completed.' : 'Draft deals and proposed values need founder approval before they are final.'}
       triggerLabel={edit ? 'Edit' : 'Create deal'}
       triggerVariant={edit ? 'ghost' : 'primary'}
       icon={edit ? 'edit' : 'plus'}
@@ -128,11 +128,6 @@ export function DealDialog({ action, prospects, staff, isFounder, deal }: { acti
         <Field label={isFounder ? 'Deal value (₦)' : 'Proposed value (₦)'} hint={isFounder ? undefined : 'Final pricing is approved by the founder.'}>
           <Input name="deal_value" type="number" min="0" step="0.01" defaultValue={deal ? String(deal.deal_value) : '0'} />
         </Field>
-        {isFounder && !edit ? <>
-          <Field label="Total amount paid so far (₦)" hint="Enter the total received to date. Payments already recorded on this prospect are linked automatically and will not be counted twice."><Input name="amount_paid" type="number" min="0" step="0.01" defaultValue="0" /></Field>
-          <Field label="Payment method"><Select name="initial_payment_method" defaultValue="bank_transfer">{opts(PAYMENT_METHODS)}</Select></Field>
-          <Field label="Date received"><Input name="initial_paid_at" type="date" defaultValue={today()} /></Field>
-        </> : null}
         <Field label="Expected close date"><Input name="expected_close_date" type="date" defaultValue={day(deal?.expected_close_date)} /></Field>
         {isFounder ? (
           <>
