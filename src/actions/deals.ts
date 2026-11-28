@@ -52,13 +52,14 @@ export async function saveDeal(formData: FormData) {
       if (upErr) throw upErr;
       if (amountPaid > 0) {
         const { error: payErr } = await supabase.from('payments').insert({
-          deal_id: id, prospect_id: data.prospect_id, client_name: data.title, amount: amountPaid, currency: data.currency,
+          deal_id: id, prospect_id: data.prospect_id, client_name: (await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single()).data?.company_name ?? data.title, amount: amountPaid, currency: data.currency,
           status: 'successful', payment_method: data.initial_payment_method, paid_at: data.initial_paid_at || new Date().toISOString().slice(0, 10),
           transaction_type: 'payment', notes: 'Payment recorded from deal form', recorded_by: profile.id
         });
         if (payErr) throw payErr;
       }
       revalidatePath('/deals');
+      revalidatePath('/projects');
       revalidatePath('/finance');
       return withAuditWarning('Deal updated', await audit('update', 'deal', id, { status: data.status }));
     }
@@ -98,13 +99,14 @@ export async function saveDeal(formData: FormData) {
     const additionalPayment = Math.max(0, amountPaid - existingNetPaid);
     if (additionalPayment > 0) {
       const { error: payErr } = await supabase.from('payments').insert({
-        deal_id: created.id, prospect_id: data.prospect_id, client_name: data.title, amount: additionalPayment, currency: data.currency,
+        deal_id: created.id, prospect_id: data.prospect_id, client_name: (await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single()).data?.company_name ?? data.title, amount: additionalPayment, currency: data.currency,
         status: 'successful', payment_method: data.initial_payment_method, paid_at: data.initial_paid_at || new Date().toISOString().slice(0, 10),
         transaction_type: 'payment', notes: existingNetPaid > 0 ? 'Additional payment recorded from deal form' : 'Initial payment recorded from deal form', recorded_by: profile.id
       });
       if (payErr) throw payErr;
     }
     revalidatePath('/deals');
+    revalidatePath('/projects');
     revalidatePath('/finance');
     return withAuditWarning('Deal created', await audit('create', 'deal', created.id, { title: data.title }));
   });
@@ -122,43 +124,6 @@ export async function updateDealStatus(formData: FormData) {
     if (error) throw error;
     revalidatePath('/deals');
     return withAuditWarning(`Deal marked ${status.replace('_', ' ')}`, await audit('status_change', 'deal', id, { status }));
-  });
-}
-
-export async function convertDealToProject(formData: FormData) {
-  return runAction(async (profile) => {
-    if (profile.role !== 'founder') throw new Error('Only the founder can convert a won deal into a client project');
-    const supabase = await createClient();
-    const dealId = String(formData.get('id'));
-    const { data: deal } = await supabase
-      .from('deals')
-      .select('id, title, description, deal_value, currency, assigned_to, status, prospect_id(company_name)')
-      .eq('id', dealId)
-      .single();
-    if (!deal) throw new Error('Deal not found');
-    if (deal.status !== 'won') throw new Error('Only won deals can be converted to projects');
-
-    const clientName = (deal.prospect_id as unknown as { company_name: string } | null)?.company_name ?? '';
-    const { data: project, error } = await supabase
-      .from('projects')
-      .insert({
-        deal_id: deal.id,
-        prospect_id: deal.prospect_id as unknown as string,
-        client_name: clientName,
-        project_name: `Project — ${deal.title}`,
-        description: deal.description || '',
-        contract_value: deal.deal_value ?? 0,
-        currency: deal.currency ?? 'NGN',
-        assigned_to: deal.assigned_to,
-        status: 'not_started',
-        created_by: profile.id
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    revalidatePath('/projects');
-    revalidatePath('/deals');
-    return withAuditWarning('Project created from deal', await audit('convert', 'deal', dealId, { project_id: project.id }));
   });
 }
 
