@@ -17,73 +17,70 @@ type DealProspect = { id: string; company_name: string; estimated_value?: number
  */
 async function ensureDealForConverted(
   profile: { id: string; role: string },
-  prospect: DealProspect
+  prospect: DealProspect,
+  agreedPrice: number
 ): Promise<string> {
-  if (profile.role === 'admin') {
-    throw new Error('Only the founder or an assigned sales representative can convert a prospect into a deal.');
+  if (profile.role !== 'founder') {
+    throw new Error('Only the founder can confirm the agreed client price and convert a prospect.');
+  }
+  if (!Number.isFinite(agreedPrice) || agreedPrice <= 0) {
+    throw new Error('Enter the final agreed price. It must be greater than ₦0.');
   }
 
   const supabase = await createClient();
   const { data: existing, error: findErr } = await supabase
     .from('deals')
-    .select('id')
+    .select('id, status')
     .eq('prospect_id', prospect.id)
-    .limit(1);
+    .maybeSingle();
   if (findErr) throw findErr;
-  if (existing?.length) {
-    revalidatePath('/deals');
-    return ' A deal already exists for this prospect; no duplicate was created.';
+
+  let dealId = existing?.id;
+  if (existing) {
+    const { error } = await supabase.from('deals').update({
+      title: prospect.company_name,
+      deal_value: agreedPrice,
+      currency: prospect.currency || 'NGN',
+      status: 'won',
+      won_at: new Date().toISOString()
+    }).eq('id', existing.id);
+    if (error) throw error;
+  } else {
+    const { data: created, error } = await supabase.from('deals').insert({
+      title: prospect.company_name,
+      prospect_id: prospect.id,
+      description: 'Client accepted. Final agreed price confirmed during prospect conversion.',
+      deal_value: agreedPrice,
+      currency: prospect.currency || 'NGN',
+      status: 'won',
+      won_at: new Date().toISOString(),
+      assigned_to: prospect.assigned_to,
+      created_by: profile.id
+    }).select('id').single();
+    if (error) throw error;
+    dealId = created.id;
   }
 
-  const founder = profile.role === 'founder';
-  const proposedValue = Number(prospect.estimated_value ?? 0);
-  const description = founder
-    ? 'Created automatically when the prospect was converted.'
-    : proposedValue > 0
-      ? `Created automatically when the prospect was converted. Proposed price: ₦${proposedValue.toLocaleString('en-NG')} — awaiting founder approval.`
-      : 'Created automatically when the prospect was converted. Awaiting founder-approved pricing.';
-
-  const { data: created, error } = await supabase.from('deals').insert({
-    title: prospect.company_name,
-    prospect_id: prospect.id,
-    description,
-    deal_value: founder ? proposedValue : 0,
-    currency: prospect.currency || 'NGN',
-    status: 'draft',
-    assigned_to: founder ? prospect.assigned_to : profile.id,
-    created_by: profile.id
-  }).select('id').single();
-  if (error) throw error;
-
-  // The deal trigger has already created its project. Attach any earlier
-  // prospect-only payments to both records so the client balance stays correct.
-  const { data: project, error: projectError } = await supabase
-    .from('projects').select('id').eq('deal_id', created.id).maybeSingle();
-  if (projectError) throw projectError;
-
+  // Attach existing prospect-only transactions to the deal. Never insert a
+  // second payment during conversion; payments remain the source of truth.
   const { error: paymentLinkError } = await supabase
     .from('payments')
-    .update({ deal_id: created.id, project_id: project?.id ?? null })
+    .update({ deal_id: dealId })
     .eq('prospect_id', prospect.id)
-    .is('deal_id', null)
-    .is('project_id', null);
+    .is('deal_id', null);
   if (paymentLinkError) throw paymentLinkError;
 
   revalidatePath('/deals');
-  revalidatePath(`/deals/${created.id}`);
+  revalidatePath(`/deals/${dealId}`);
   revalidatePath('/projects');
   revalidatePath('/finance');
   revalidatePath('/overview');
-  await audit('create', 'deal', created.id, { prospect_id: prospect.id, source: 'prospect_converted' });
-
-  if (!founder) {
-    return proposedValue > 0
-      ? ' A draft deal and project were created. The proposed price is awaiting founder approval.'
-      : ' A draft deal and project were created. Add the agreed price for founder approval.';
-  }
-  return proposedValue > 0
-    ? ' A draft deal and project were created automatically.'
-    : ' A draft deal and project were created. Add the agreed price before proceeding.';
+  await audit(existing ? 'update' : 'create', 'deal', dealId, {
+    prospect_id: prospect.id, source: 'prospect_converted', agreed_price: agreedPrice
+  });
+  return existing
+    ? ' The existing deal was updated with the final agreed price. Start a project when work begins.'
+    : ' Client converted and deal created with the final agreed price. Start a project when work begins.';
 }
 
 export async function saveProspect(formData: FormData) {
@@ -133,9 +130,7 @@ export async function saveProspect(formData: FormData) {
       revalidatePath('/prospects');
       revalidatePath(`/prospects/${id}`);
       revalidatePath('/finance');
-      const dealNote = data.status === 'converted'
-        ? await ensureDealForConverted(profile, { id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
-        : '';
+      const dealNote = '';
       return withAuditWarning('Prospect updated.' + dealNote, await audit('update', 'prospect', id, { company: data.company_name }));
     }
 
@@ -155,9 +150,7 @@ export async function saveProspect(formData: FormData) {
     }
     revalidatePath('/prospects');
     revalidatePath('/finance');
-    const dealNote = data.status === 'converted'
-      ? await ensureDealForConverted(profile, { id: created.id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
-      : '';
+    const dealNote = '';
     return withAuditWarning('Prospect added.' + dealNote, await audit('create', 'prospect', created.id, { company: data.company_name }));
   });
 }
@@ -365,6 +358,7 @@ export async function updateProspectStatus(formData: FormData) {
     const id = String(formData.get('id') ?? '').trim();
     const status = String(formData.get('status') ?? '').trim();
     const onlyIfNew = formData.get('only_if_new') === '1';
+    const agreedPrice = Number(formData.get('agreed_price') ?? 0);
     if (!id) throw new Error('Prospect is missing');
     if (!PROSPECT_STATUS_VALUES.includes(status)) throw new Error('Invalid status');
 
@@ -378,7 +372,7 @@ export async function updateProspectStatus(formData: FormData) {
         .maybeSingle();
       if (prospectError) throw prospectError;
       if (!prospect) throw new Error('Prospect not found or you do not have access.');
-      dealNote = await ensureDealForConverted(profile, prospect as DealProspect);
+      dealNote = await ensureDealForConverted(profile, prospect as DealProspect, agreedPrice);
     }
 
     let query = supabase.from('prospects').update({ status }).eq('id', id);
