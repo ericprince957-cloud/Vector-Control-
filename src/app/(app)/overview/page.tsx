@@ -120,21 +120,18 @@ export default async function OverviewPage() {
             <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-gold/10" />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Revenue received</p>
-                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(fin?.total_net_revenue ?? 0)}</p>
-                <p className="mt-2 text-xs text-white/60">Confirmed payments, less successful refunds</p>
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Money remaining after expenses</p>
+                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(fin?.net_operating_result ?? 0)}</p>
+                <p className="mt-2 text-xs text-white/60">Actual successful payments, less refunds and recorded expenses</p>
               </div>
               <Link href="/finance" className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-gold/40 px-4 text-xs font-semibold text-gold transition hover:bg-gold/10">Money centre ↗</Link>
             </div>
             <div className="relative mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-4">
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Outstanding</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.outstanding_balance ?? 0)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Revenue received</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.total_net_revenue ?? 0)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Expenses recorded</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.total_expenses ?? 0)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Outstanding from clients</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.outstanding_balance ?? 0)}</p></div>
               <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Won deal value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(bookedRevenue)}</p></div>
-              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Operating position</p><p className="mt-1 text-lg font-semibold text-emerald-300">{formatNGN(fin?.net_operating_result ?? 0)}</p></div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <StatCard label="Total expenses" value={formatNGN(fin?.total_expenses ?? 0)} tone="red" />
-            <StatCard label="Total revenue (won deals)" value={formatNGN(bookedRevenue)} hint="Agreed deal value, not cash received" />
           </div>
         </section>
       ) : null}
