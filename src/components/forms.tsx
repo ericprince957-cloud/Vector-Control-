@@ -174,7 +174,7 @@ export function ProjectDialog({ action, deals, staff, project, isFounder = true 
         <Field label="Project name *"><Input name="project_name" required defaultValue={project?.project_name} /></Field>
         <Field label="Client"><Input name="client_name" defaultValue={project?.client_name ?? ''} /></Field>
         <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
-        <Field label="Contract value (₦)" hint={isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
+        <Field label="Contract value (₦)" hint={project?.deal_id ? 'Edit the linked deal value to change this contract.' : isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder || Boolean(project?.deal_id)} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
         <Field label="Start date"><Input name="start_date" type="date" defaultValue={day(project?.start_date)} /></Field>
         <Field label="Due date"><Input name="due_date" type="date" defaultValue={day(project?.due_date)} /></Field>
         <Field label="Assigned to"><Select name="assigned_to" defaultValue={project?.assigned_to ?? ''}><option value="">Unassigned</option>{people(staff)}</Select></Field>
