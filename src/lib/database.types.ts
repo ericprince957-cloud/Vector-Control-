@@ -348,6 +348,12 @@ export type Database = {
           },
         ]
       }
+      live_clients: {
+        Row: { id: string; client_name: string; contact_name: string | null; phone: string | null; email: string | null; notes: string | null; is_active: boolean; created_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; client_name: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; client_name?: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
+        Relationships: [{ foreignKeyName: "live_clients_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
       notes: {
         Row: {
           body: string
@@ -658,6 +664,7 @@ export type Database = {
           id: string
           project_name: string
           prospect_id: string | null
+          live_client_id: string | null
           start_date: string | null
           status: string
           updated_at: string
@@ -676,6 +683,7 @@ export type Database = {
           id?: string
           project_name: string
           prospect_id?: string | null
+          live_client_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -694,6 +702,7 @@ export type Database = {
           id?: string
           project_name?: string
           prospect_id?: string | null
+          live_client_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
