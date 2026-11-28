@@ -20,6 +20,15 @@ export async function saveProject(formData: FormData) {
       throw new Error('Only the founder can create client delivery projects.');
     }
 
+    if (id) {
+      const { data: existingProject, error: existingProjectError } = await supabase
+        .from('projects').select('deal_id').eq('id', id).maybeSingle();
+      if (existingProjectError) throw existingProjectError;
+      if (existingProject?.deal_id && existingProject.deal_id !== blankToNull(data.deal_id)) {
+        throw new Error('A project created from a deal must remain linked to that deal.');
+      }
+    }
+
     let assignedTo = blankToNull(data.assigned_to);
     if (!assignedTo && data.deal_id) {
       const { data: deal } = await supabase.from('deals').select('assigned_to').eq('id', data.deal_id).maybeSingle();
@@ -70,6 +79,9 @@ export async function deleteProject(formData: FormData) {
     const id = String(formData.get('id') ?? '');
     if (!id) throw new Error('Project ID is required');
     const supabase = await createClient();
+    const { data: project, error: lookupError } = await supabase.from('projects').select('deal_id').eq('id', id).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (project?.deal_id) throw new Error('This project is linked to a client deal and cannot be deleted separately. Delete the deal if you need to remove both records.');
     const { error } = await supabase.from('projects').delete().eq('id', id);
     if (error) throw error;
     revalidatePath('/projects');
