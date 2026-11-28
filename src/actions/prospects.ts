@@ -15,41 +15,75 @@ type DealProspect = { id: string; company_name: string; estimated_value?: number
  * staff create a draft at ₦0 that the founder prices; admins cannot create deals.
  * Returns a short note to append to the success message.
  */
-async function ensureDealForQualified(
+async function ensureDealForConverted(
   profile: { id: string; role: string },
   prospect: DealProspect
 ): Promise<string> {
-  const value = Number(prospect.estimated_value ?? 0);
-  if (!(value > 0)) return ' Add an agreed price on the prospect to create a deal.';
-  if (profile.role === 'admin') return ' No deal was created: only the founder or the assigned sales rep can create deals.';
+  if (profile.role === 'admin') {
+    throw new Error('Only the founder or an assigned sales representative can convert a prospect into a deal.');
+  }
 
   const supabase = await createClient();
   const { data: existing, error: findErr } = await supabase
     .from('deals')
     .select('id')
     .eq('prospect_id', prospect.id)
-    .not('status', 'in', '(lost,cancelled)')
     .limit(1);
-  if (findErr) return ' The deal could not be checked: ' + findErr.message;
-  if (existing?.length) return ' A deal already exists for this prospect.';
+  if (findErr) throw findErr;
+  if (existing?.length) {
+    revalidatePath('/deals');
+    return ' A deal already exists for this prospect; no duplicate was created.';
+  }
 
   const founder = profile.role === 'founder';
-  const { error } = await supabase.from('deals').insert({
+  const proposedValue = Number(prospect.estimated_value ?? 0);
+  const description = founder
+    ? 'Created automatically when the prospect was converted.'
+    : proposedValue > 0
+      ? `Created automatically when the prospect was converted. Proposed price: ₦${proposedValue.toLocaleString('en-NG')} — awaiting founder approval.`
+      : 'Created automatically when the prospect was converted. Awaiting founder-approved pricing.';
+
+  const { data: created, error } = await supabase.from('deals').insert({
     title: prospect.company_name,
     prospect_id: prospect.id,
-    description: founder ? 'Created automatically when the prospect was qualified.' : `Created automatically when the prospect was qualified. Proposed price: ₦${value.toLocaleString('en-NG')} — awaiting founder approval.`,
-    deal_value: founder ? value : 0,
+    description,
+    deal_value: founder ? proposedValue : 0,
     currency: prospect.currency || 'NGN',
     status: 'draft',
     assigned_to: founder ? prospect.assigned_to : profile.id,
     created_by: profile.id
-  });
-  if (error) return ' The deal could not be created: ' + error.message;
+  }).select('id').single();
+  if (error) throw error;
+
+  // The deal trigger has already created its project. Attach any earlier
+  // prospect-only payments to both records so the client balance stays correct.
+  const { data: project, error: projectError } = await supabase
+    .from('projects').select('id').eq('deal_id', created.id).maybeSingle();
+  if (projectError) throw projectError;
+
+  const { error: paymentLinkError } = await supabase
+    .from('payments')
+    .update({ deal_id: created.id, project_id: project?.id ?? null })
+    .eq('prospect_id', prospect.id)
+    .is('deal_id', null)
+    .is('project_id', null);
+  if (paymentLinkError) throw paymentLinkError;
 
   revalidatePath('/deals');
+  revalidatePath(`/deals/${created.id}`);
+  revalidatePath('/projects');
+  revalidatePath('/finance');
   revalidatePath('/overview');
-  await audit('create', 'deal', null, { prospect_id: prospect.id, source: 'auto_qualified' });
-  return founder ? ' A draft deal was added to the pipeline.' : ' A draft deal was added; the founder will approve the price.';
+  await audit('create', 'deal', created.id, { prospect_id: prospect.id, source: 'prospect_converted' });
+
+  if (!founder) {
+    return proposedValue > 0
+      ? ' A draft deal and project were created. The proposed price is awaiting founder approval.'
+      : ' A draft deal and project were created. Add the agreed price for founder approval.';
+  }
+  return proposedValue > 0
+    ? ' A draft deal and project were created automatically.'
+    : ' A draft deal and project were created. Add the agreed price before proceeding.';
 }
 
 export async function saveProspect(formData: FormData) {
@@ -99,8 +133,8 @@ export async function saveProspect(formData: FormData) {
       revalidatePath('/prospects');
       revalidatePath(`/prospects/${id}`);
       revalidatePath('/finance');
-      const dealNote = data.status === 'qualified'
-        ? await ensureDealForQualified(profile, { id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
+      const dealNote = data.status === 'converted'
+        ? await ensureDealForConverted(profile, { id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
         : '';
       return withAuditWarning('Prospect updated.' + dealNote, await audit('update', 'prospect', id, { company: data.company_name }));
     }
@@ -121,8 +155,8 @@ export async function saveProspect(formData: FormData) {
     }
     revalidatePath('/prospects');
     revalidatePath('/finance');
-    const dealNote = data.status === 'qualified'
-      ? await ensureDealForQualified(profile, { id: created.id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
+    const dealNote = data.status === 'converted'
+      ? await ensureDealForConverted(profile, { id: created.id, company_name: data.company_name, estimated_value: data.estimated_value, currency: data.currency, assigned_to: assignedTo })
       : '';
     return withAuditWarning('Prospect added.' + dealNote, await audit('create', 'prospect', created.id, { company: data.company_name }));
   });
@@ -335,6 +369,18 @@ export async function updateProspectStatus(formData: FormData) {
     if (!PROSPECT_STATUS_VALUES.includes(status)) throw new Error('Invalid status');
 
     const supabase = await createClient();
+    let dealNote = '';
+    if (status === 'converted' && !onlyIfNew) {
+      const { data: prospect, error: prospectError } = await supabase
+        .from('prospects')
+        .select('id, company_name, estimated_value, currency, assigned_to')
+        .eq('id', id)
+        .maybeSingle();
+      if (prospectError) throw prospectError;
+      if (!prospect) throw new Error('Prospect not found or you do not have access.');
+      dealNote = await ensureDealForConverted(profile, prospect as DealProspect);
+    }
+
     let query = supabase.from('prospects').update({ status }).eq('id', id);
     if (onlyIfNew) query = query.eq('status', 'new');
     const { data, error } = await query.select('id');
@@ -347,15 +393,6 @@ export async function updateProspectStatus(formData: FormData) {
     revalidatePath('/prospects');
     revalidatePath(`/prospects/${id}`);
     revalidatePath('/overview');
-    let dealNote = '';
-    if (status === 'qualified' && !onlyIfNew) {
-      const { data: prospect } = await supabase
-        .from('prospects')
-        .select('id, company_name, estimated_value, currency, assigned_to')
-        .eq('id', id)
-        .maybeSingle();
-      if (prospect) dealNote = await ensureDealForQualified(profile, prospect as DealProspect);
-    }
     const warning = await audit('status_change', 'prospect', id, { status });
     return withAuditWarning((onlyIfNew ? 'Marked as contacted' : `Status set to ${status.replace(/_/g, ' ')}.`) + dealNote, warning);
   });
