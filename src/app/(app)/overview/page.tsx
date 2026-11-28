@@ -110,21 +110,36 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="A live view of sales, delivery and finance across Vector Codes." />
+      <PageHeader title="Dashboard" description="Your business at a glance — money, clients and delivery in one place." />
 
       {loadError ? <div className="mb-6"><ErrorState title="Some figures could not be loaded" message={loadError.message} /></div> : null}
 
       {canViewFinance ? (
-        <section aria-label="Financial position" className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <StatCard label="Total revenue" value={formatNGN(bookedRevenue)} hint="Value of won deals" />
-          <StatCard label="Revenue received" value={formatNGN(fin?.total_net_revenue ?? 0)} tone="green" hint="Successful payments, net of refunds" />
-          <StatCard label="Outstanding" value={formatNGN(fin?.outstanding_balance ?? 0)} tone="gold" hint="Owed by clients" />
-          <StatCard label="Total expenses" value={formatNGN(fin?.total_expenses ?? 0)} tone="red" />
-          <StatCard label="Net position" value={formatNGN(fin?.net_operating_result ?? 0)} tone={(fin?.net_operating_result ?? 0) >= 0 ? 'green' : 'red'} hint="Received minus expenses" />
+        <section aria-label="Financial position" className="vc-enter mb-5 space-y-3">
+          <div className="vc-wallet relative overflow-hidden rounded-3xl border border-gold/25 p-5 sm:p-7">
+            <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-gold/10" />
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold/80">Revenue received</p>
+                <p className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{formatNGN(fin?.total_net_revenue ?? 0)}</p>
+                <p className="mt-2 text-xs text-white/60">Confirmed payments, less successful refunds</p>
+              </div>
+              <Link href="/finance" className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-gold/40 px-4 text-xs font-semibold text-gold transition hover:bg-gold/10">Money centre ↗</Link>
+            </div>
+            <div className="relative mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-4">
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Outstanding</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.outstanding_balance ?? 0)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Won deal value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(bookedRevenue)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Operating position</p><p className="mt-1 text-lg font-semibold text-emerald-300">{formatNGN(fin?.net_operating_result ?? 0)}</p></div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <StatCard label="Total expenses" value={formatNGN(fin?.total_expenses ?? 0)} tone="red" />
+            <StatCard label="Total revenue (won deals)" value={formatNGN(bookedRevenue)} hint="Agreed deal value, not cash received" />
+          </div>
         </section>
       ) : null}
 
-      <section aria-label="Operations" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Operations" className="vc-enter mb-6 flex flex-wrap gap-3">
         <StatCard label="Active projects" value={activeProjects.length} />
         <StatCard label="Total prospects" value={prospects.length} />
         <StatCard label="Active deals" value={activeDeals.length} tone="gold" />
@@ -132,9 +147,9 @@ export default async function OverviewPage() {
         <StatCard label="Pending tasks" value={openTasks.length} tone={overdueTasks.length ? 'red' : undefined} hint={overdueTasks.length ? `${overdueTasks.length} overdue` : undefined} />
       </section>
 
-      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+      <div className="vc-enter mb-5 flex flex-wrap gap-4">
         {canViewFinance ? (
-          <Card className="lg:col-span-2">
+          <Card className="min-w-0 flex-[2_1_340px] overflow-hidden">
             <CardHeader title="Revenue analytics" subtitle="Last 6 months · revenue counts successful payments only" />
             <div className="p-4"><MonthlyBars data={monthly} /></div>
           </Card>
@@ -144,14 +159,14 @@ export default async function OverviewPage() {
             <div className="p-4"><TrendLine data={monthly} dataKey="prospects" name="New prospects" /></div>
           </Card>
         )}
-        <Card>
+        <Card className="min-w-0 flex-[1_1_260px] overflow-hidden">
           <CardHeader title="Sales pipeline" subtitle="Deals by stage" />
           <div className="p-4"><DonutChart data={pipeline} /></div>
         </Card>
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-3">
-        <Card>
+      <div className="vc-enter mb-4 flex flex-wrap gap-4">
+        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
           <CardHeader title="Important alerts" />
           {alerts.length === 0 ? <EmptyState title="Nothing needs attention" /> : (
             <ul>
@@ -167,7 +182,7 @@ export default async function OverviewPage() {
           )}
         </Card>
 
-        <Card>
+        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
           <CardHeader title="Upcoming deadlines" subtitle="Next 14 days and overdue" />
           {deadlines.length === 0 ? <EmptyState title="No upcoming deadlines" /> : (
             <ul>
@@ -186,7 +201,7 @@ export default async function OverviewPage() {
           )}
         </Card>
 
-        <Card>
+        <Card className="min-w-0 flex-[1_1_280px] overflow-hidden">
           <CardHeader title="Project progress" subtitle="Share of linked tasks completed" action={<Link href="/projects" className="text-xs text-gold hover:text-gold-light">All projects</Link>} />
           {progress.length === 0 ? <EmptyState title="No active projects" /> : (
             <ul>
@@ -209,9 +224,9 @@ export default async function OverviewPage() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="vc-enter flex flex-wrap gap-4">
         {canViewFinance ? (
-          <Card>
+          <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
             <CardHeader title="Recent transactions" action={<Link href="/finance" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
             {payments.length === 0 ? <EmptyState title="No payments recorded" /> : (
               <ul>
@@ -232,7 +247,7 @@ export default async function OverviewPage() {
           </Card>
         ) : null}
 
-        <Card>
+        <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
           <CardHeader title="Recent prospects" action={<Link href="/prospects" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
           {prospects.length === 0 ? <EmptyState title="No prospects yet" hint="Add your first prospect from the Prospects page." /> : (
             <ul>
@@ -251,7 +266,7 @@ export default async function OverviewPage() {
           )}
         </Card>
 
-        <Card>
+        <Card className="min-w-0 flex-[1_1_300px] overflow-hidden">
           <CardHeader title="Recent business activity" subtitle={isFounder ? 'Latest recorded changes' : 'Your latest outreach'} />
           {activity.length === 0 ? <EmptyState title="No activity recorded yet" /> : (
             <ul>
