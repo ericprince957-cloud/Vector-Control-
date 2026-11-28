@@ -147,3 +147,13 @@ dialog.vc-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
   .vc-glass-hover { transition: none; }
   .vc-glass-hover:hover { transform: none; }
 }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; color-scheme: light !important; }
+  body * { visibility: hidden !important; }
+  .invoice-print, .invoice-print * { visibility: visible !important; }
+  .invoice-print { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; color: #111 !important; background: #fff !important; box-shadow: none !important; border: 0 !important; }
+  .no-print { display: none !important; }
+  a { color: #111 !important; text-decoration: none !important; }
+}
