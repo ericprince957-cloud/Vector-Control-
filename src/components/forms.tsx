@@ -4,8 +4,7 @@ import { FormDialog } from './form-dialog';
 import { Field, Input, Select, Textarea } from './ui';
 import {
   PROSPECT_STATUSES, OUTREACH_CHANNELS, OUTREACH_DIRECTIONS, OUTREACH_OUTCOMES,
-  DEAL_STATUSES, PROJECT_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES,
-  TRANSACTION_TYPES, REJECTION_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES, label
+  DEAL_STATUSES, PROJECT_STATUSES, REJECTION_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES, label
 } from '@/lib/constants';
 import type { ActionState } from '@/lib/validators';
 import type { Opt } from '@/lib/ui-helpers';
@@ -192,43 +191,6 @@ export function LiveClientDialog({ action }: { action: Action }) {
 }
 
 /* ───────────────────────────── Finance ───────────────────────────── */
-
-type PaymentRow = {
-  id: string; amount: number | string; transaction_type: string; status: string; payment_method: string;
-  deal_id: string | null; project_id: string | null; client_name: string | null; paid_at: string | null;
-  payment_reference: string | null; notes: string | null;
-};
-
-export function PaymentDialog({ action, deals, projects, payment, defaultDealId, defaultProjectId, defaultClientName }: { action: Action; deals: Opt[]; projects: Opt[]; payment?: PaymentRow; defaultDealId?: string; defaultProjectId?: string; defaultClientName?: string }) {
-  const edit = Boolean(payment);
-  return (
-    <FormDialog
-      title={edit ? 'Edit payment' : 'Record payment or refund'}
-      description="Record each installment separately. Successful payments count as received money; use a separate refund entry to reverse a settled payment."
-      triggerLabel={edit ? 'Edit' : 'Record payment'}
-      triggerVariant={edit ? 'subtle' : 'primary'}
-      triggerSize={edit ? 'sm' : 'md'}
-      icon={edit ? 'edit' : 'plus'}
-      action={action}
-      submitLabel={edit ? 'Save changes' : 'Record'}
-    >
-      {payment ? <input type="hidden" name="id" value={payment.id} /> : null}
-      <input type="hidden" name="currency" value="NGN" />
-      <div className={grid}>
-        <Field label="Amount (₦) *"><Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={payment ? String(payment.amount) : undefined} /></Field>
-        <Field label="Transaction type"><Select name="transaction_type" defaultValue={payment?.transaction_type ?? 'payment'}>{opts(TRANSACTION_TYPES)}</Select></Field>
-        <Field label="Status"><Select name="status" defaultValue={payment?.status ?? 'successful'}>{opts(PAYMENT_STATUSES)}</Select></Field>
-        <Field label="Payment method"><Select name="payment_method" defaultValue={payment?.payment_method ?? 'bank_transfer'}>{opts(PAYMENT_METHODS)}</Select></Field>
-        <Field label="Related deal"><Select name="deal_id" defaultValue={payment?.deal_id ?? defaultDealId ?? ''}><option value="">None</option>{people(deals)}</Select></Field>
-        <Field label="Related project"><Select name="project_id" defaultValue={payment?.project_id ?? defaultProjectId ?? ''}><option value="">None</option>{people(projects)}</Select></Field>
-        <Field label="Client name"><Input name="client_name" defaultValue={payment?.client_name ?? defaultClientName ?? ''} /></Field>
-        <Field label="Date paid *"><Input name="paid_at" type="date" required defaultValue={payment?.paid_at ? day(payment.paid_at) : today()} /></Field>
-        <Field label="Reference" className="sm:col-span-2"><Input name="payment_reference" defaultValue={payment?.payment_reference ?? ''} placeholder="Transfer reference / receipt number" /></Field>
-        <Field label="Notes" className="sm:col-span-2"><Textarea name="notes" defaultValue={payment?.notes ?? ''} /></Field>
-      </div>
-    </FormDialog>
-  );
-}
 
 type ExpenseRow = { id: string; title: string; category: string | null; amount: number | string; expense_date: string; vendor: string | null; reference: string | null; notes: string | null };
 
