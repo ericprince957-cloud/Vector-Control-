@@ -37,7 +37,7 @@ export default async function OverviewPage() {
       : empty,
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
     supabase.from('tasks').select('id, title, status, due_at, project_id'),
-    supabase.from('projects').select('id, project_name, client_name, status, due_date'),
+    supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value'),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
       : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, prospect:prospects(company_name)').order('contacted_at', { ascending: false }).limit(8)
@@ -62,6 +62,8 @@ export default async function OverviewPage() {
   const activeDeals = deals.filter((d) => ['draft', 'proposal_sent', 'negotiation'].includes(d.status));
   const openTasks = tasks.filter((t) => t.status === 'todo' || t.status === 'in_progress');
   const activeProjects = projects.filter((p) => !['completed', 'cancelled'].includes(p.status));
+  const completedProjects = projects.filter((p) => p.status === 'completed');
+  const completedProjectValue = completedProjects.reduce((sum, project) => sum + Number(project.contract_value ?? 0), 0);
   const bookedRevenue = wonDeals.reduce((s, d) => s + Number(d.deal_value), 0);
   const conversionRate = prospects.length ? (wonDeals.length / prospects.length) * 100 : 0;
 
@@ -131,6 +133,7 @@ export default async function OverviewPage() {
               <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Expenses recorded</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.total_expenses ?? 0)}</p></div>
               <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Outstanding from clients</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(fin?.outstanding_balance ?? 0)}</p></div>
               <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Won deal value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(bookedRevenue)}</p></div>
+              <div className="min-w-[125px] flex-1"><p className="text-[11px] text-white/55">Completed project value</p><p className="mt-1 text-lg font-semibold text-white">{formatNGN(completedProjectValue)}</p></div>
             </div>
           </div>
         </section>
