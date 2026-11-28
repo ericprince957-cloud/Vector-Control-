@@ -26,13 +26,6 @@ export async function saveDeal(formData: FormData) {
       assignedTo = prospect?.assigned_to ?? null;
     }
 
-    const { data: prospectRecord, error: prospectRecordError } = await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single();
-    if (prospectRecordError) throw prospectRecordError;
-    const clientName = prospectRecord.company_name || data.title;
-
-    const amountPaid = Number(formData.get('amount_paid') ?? 0);
-    if (amountPaid > Number(data.deal_value)) throw new Error('Amount paid cannot exceed the deal value.');
-
     const values: TablesUpdate<'deals'> = {
       title: data.title,
       prospect_id: data.prospect_id,
@@ -54,14 +47,6 @@ export async function saveDeal(formData: FormData) {
     if (id) {
       const { error: upErr } = await supabase.from('deals').update(values).eq('id', id);
       if (upErr) throw upErr;
-      if (amountPaid > 0) {
-        const { error: payErr } = await supabase.from('payments').insert({
-          deal_id: id, prospect_id: data.prospect_id, client_name: clientName, amount: amountPaid, currency: data.currency,
-          status: 'successful', payment_method: data.initial_payment_method, paid_at: data.initial_paid_at || new Date().toISOString().slice(0, 10),
-          transaction_type: 'payment', notes: 'Payment recorded from deal form', recorded_by: profile.id
-        });
-        if (payErr) throw payErr;
-      }
       revalidatePath('/deals');
       revalidatePath(`/deals/${id}`);
       revalidatePath('/projects');
@@ -75,41 +60,6 @@ export async function saveDeal(formData: FormData) {
       .select('id')
       .single();
     if (inErr) throw inErr;
-    // A prospect may already have an initial payment recorded before a deal is created.
-    // Treat amount_paid as the total paid-to-date, attach unassigned prospect payments
-    // to this deal, and only insert any additional amount not already in the ledger.
-    const { data: priorPayments, error: priorPaymentsError } = await supabase
-      .from('payments')
-      .select('id, amount, status, transaction_type')
-      .eq('prospect_id', data.prospect_id)
-      .is('deal_id', null)
-      .is('project_id', null);
-    if (priorPaymentsError) throw priorPaymentsError;
-
-    const existingNetPaid = (priorPayments ?? []).reduce((total, payment) => {
-      if (payment.status !== 'successful') return total;
-      return total + (payment.transaction_type === 'refund' ? -Number(payment.amount) : Number(payment.amount));
-    }, 0);
-
-    if ((priorPayments ?? []).length > 0) {
-      const { error: linkError } = await supabase
-        .from('payments')
-        .update({ deal_id: created.id })
-        .eq('prospect_id', data.prospect_id)
-        .is('deal_id', null)
-        .is('project_id', null);
-      if (linkError) throw linkError;
-    }
-
-    const additionalPayment = Math.max(0, amountPaid - existingNetPaid);
-    if (additionalPayment > 0) {
-      const { error: payErr } = await supabase.from('payments').insert({
-        deal_id: created.id, prospect_id: data.prospect_id, client_name: (await supabase.from('prospects').select('company_name').eq('id', data.prospect_id).single()).data?.company_name ?? data.title, amount: additionalPayment, currency: data.currency,
-        status: 'successful', payment_method: data.initial_payment_method, paid_at: data.initial_paid_at || new Date().toISOString().slice(0, 10),
-        transaction_type: 'payment', notes: existingNetPaid > 0 ? 'Additional payment recorded from deal form' : 'Initial payment recorded from deal form', recorded_by: profile.id
-      });
-      if (payErr) throw payErr;
-    }
     revalidatePath('/deals');
     revalidatePath('/projects');
     revalidatePath('/finance');
