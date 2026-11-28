@@ -12,6 +12,11 @@ export async function saveProject(formData: FormData) {
     if (error || !data) throw new Error(error || 'Invalid form data');
     const supabase = await createClient();
     const id = blankToNull(formData.get('id'));
+    const liveClientId = blankToNull(formData.get('live_client_id'));
+    if (!liveClientId) throw new Error('Select a registered live client before saving this project.');
+    const { data: liveClient, error: liveClientError } = await supabase.from('live_clients').select('id, client_name').eq('id', liveClientId).eq('is_active', true).maybeSingle();
+    if (liveClientError) throw liveClientError;
+    if (!liveClient) throw new Error('That live client is not active. Add or reactivate the client before creating a project.');
 
     if (profile.role === 'staff') {
       throw new Error('Staff can work on assigned tasks, but project records are managed by the founder and admins.');
@@ -37,7 +42,8 @@ export async function saveProject(formData: FormData) {
 
     const values: TablesUpdate<'projects'> = {
       project_name: data.project_name,
-      client_name: data.client_name ?? '',
+      client_name: liveClient.client_name,
+      live_client_id: liveClient.id,
       deal_id: blankToNull(data.deal_id),
       description: data.description ?? '',
       contract_value: data.contract_value,
@@ -173,10 +179,15 @@ export async function startProjectFromDeal(formData: FormData) {
 
     const related = Array.isArray(deal.prospect) ? deal.prospect[0] : deal.prospect;
     const clientName = related?.company_name || deal.title;
+    const { data: liveClients, error: liveClientsError } = await supabase.from('live_clients').select('id, client_name').eq('is_active', true);
+    if (liveClientsError) throw liveClientsError;
+    const liveClient = (liveClients ?? []).find((client) => client.client_name.trim().toLowerCase() === clientName.trim().toLowerCase());
+    if (!liveClient) throw new Error('Add this client to Live clients before starting its project.');
     const { data: created, error: createError } = await supabase.from('projects').insert({
       deal_id: deal.id,
       prospect_id: deal.prospect_id,
-      client_name: clientName,
+      client_name: liveClient.client_name,
+      live_client_id: liveClient.id,
       project_name: deal.title,
       description: deal.description || '',
       contract_value: deal.deal_value,
