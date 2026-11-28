@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { paymentSchema, expenseSchema, parseOrError } from '@/lib/validators';
+import { expenseSchema, parseOrError } from '@/lib/validators';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
 
 export async function savePayment(_formData: FormData) {
