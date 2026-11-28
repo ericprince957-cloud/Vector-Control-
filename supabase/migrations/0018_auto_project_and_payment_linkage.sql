@@ -65,28 +65,37 @@ SET search_path = ''
 AS $$
 BEGIN
   IF pg_trigger_depth() > 1 THEN
-    RETURN NEW;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+  END IF;
+
+  IF TG_OP = 'DELETE' AND OLD.deal_id IS NOT NULL THEN
+    RAISE EXCEPTION 'A project linked to a deal cannot be deleted separately.';
   END IF;
 
   IF private.is_founder_user() THEN
-    RETURN NEW;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
   END IF;
 
   IF TG_OP = 'INSERT' THEN
     RAISE EXCEPTION 'Only the founder can create client delivery projects.';
   END IF;
 
-  IF NEW.contract_value IS DISTINCT FROM OLD.contract_value
-     OR NEW.currency IS DISTINCT FROM OLD.currency THEN
-    RAISE EXCEPTION 'Only the founder can change project contract terms.';
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.deal_id IS DISTINCT FROM OLD.deal_id AND OLD.deal_id IS NOT NULL THEN
+      RAISE EXCEPTION 'A project created from a deal must remain linked to that deal.';
+    END IF;
+    IF NEW.contract_value IS DISTINCT FROM OLD.contract_value
+       OR NEW.currency IS DISTINCT FROM OLD.currency THEN
+      RAISE EXCEPTION 'Only the founder can change project contract terms.';
+    END IF;
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND NEW.status IN ('completed','cancelled') THEN
+      RAISE EXCEPTION 'Only the founder can close or cancel a project.';
+    END IF;
+    RETURN NEW;
   END IF;
 
-  IF NEW.status IS DISTINCT FROM OLD.status
-     AND NEW.status IN ('completed','cancelled') THEN
-    RAISE EXCEPTION 'Only the founder can close or cancel a project.';
-  END IF;
-
-  RETURN NEW;
+  RETURN OLD;
 END;
 $$;
 
