@@ -64,7 +64,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <PaymentDialog action={savePayment} deals={dealOptions} projects={projectOptions} />
       </PageHeader>
 
-      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <section className="mb-4 flex flex-wrap gap-3">
         <StatCard label="Revenue received" value={formatNGN(fin.total_net_revenue ?? 0)} tone="green" hint="Net of refunds" />
         <StatCard label="This month" value={formatNGN(fin.current_month_net_revenue ?? 0)} />
         <StatCard label="Outstanding balances" value={formatNGN(fin.outstanding_balance ?? 0)} tone="gold" hint="Won deals not yet paid in full" />
@@ -72,8 +72,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <StatCard label="Refunded" value={formatNGN(refunds)} tone="red" />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-[2_1_38rem]">
           <FilterBar
             basePath="/finance"
             values={{ q: sp.q, status: sp.status, method: sp.method, from: sp.from, to: sp.to }}
@@ -126,7 +126,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           </Card>
         </div>
 
-        <Card className="h-fit">
+        <Card className="h-fit min-w-0 flex-[1_1_17rem]">
           <CardHeader title="Outstanding balances" subtitle="Won deals with money still owed" />
           {!outstanding.length ? <EmptyState title="No outstanding balances" /> : (
             <ul>
