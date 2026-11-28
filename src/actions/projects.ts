@@ -21,6 +21,9 @@ export async function saveProject(formData: FormData) {
     if (profile.role === 'staff') {
       throw new Error('Staff can work on assigned tasks, but project records are managed by the founder and admins.');
     }
+    if (data.status === 'completed' && profile.role !== 'founder') {
+      throw new Error('Only the founder can complete a project and add its value to the business balance.');
+    }
     if (!id && profile.role !== 'founder') {
       throw new Error('Only the founder can create client delivery projects.');
     }
