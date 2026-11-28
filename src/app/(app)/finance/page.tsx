@@ -7,8 +7,6 @@ import { Card, CardHeader, StatCard, Table, TH, TD, Badge, EmptyState, ErrorStat
 import { PageHeader } from '@/components/page-header';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
-import { PaymentDialog } from '@/components/forms';
-import { savePayment } from '@/actions/finance';
 import { PAYMENT_METHODS, PAYMENT_STATUSES, label } from '@/lib/constants';
 import { PAGE_SIZE, pageParam, rangeFor, dateParam, one, paymentTone, safeSearch } from '@/lib/ui-helpers';
 
@@ -62,9 +60,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Payments" description="All amounts in Nigerian Naira. Revenue counts successful payments only, minus refunds.">
+      <PageHeader title="Payment history" description="Read-only historical payment records. Your dashboard balance is earned from completed projects, less expenses.">
         <LinkButton href="/api/export?type=payments" variant="ghost">Export CSV</LinkButton>
-        <PaymentDialog action={savePayment} deals={dealOptions} projects={projectOptions} />
       </PageHeader>
 
       <section className="mb-4 flex flex-wrap gap-3">
@@ -118,7 +115,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                           <TD className={`tabular-nums ${refund ? 'text-danger' : ''}`}>{refund ? '−' : ''}{formatNGN(p.amount)}</TD>
                           <TD className="text-muted">{label(p.payment_method)}</TD>
                           <TD><Badge tone={paymentTone[p.status]}>{p.status}</Badge></TD>
-                          <TD>{p.status === 'successful' || p.status === 'refunded' ? <span className="text-[11px] text-muted">Locked · refund to correct</span> : <PaymentDialog action={savePayment} deals={dealOptions} projects={projectOptions} payment={p} />}</TD>
+                          <TD><span className="text-[11px] text-muted">Read only</span></TD>
                         </tr>
                       );
                     })}
