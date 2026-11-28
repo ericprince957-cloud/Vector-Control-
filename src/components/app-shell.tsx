@@ -54,7 +54,10 @@ const NAV: NavGroup[] = [
   },
   {
     title: 'Delivery',
-    items: [\n      { href: '/live-clients', label: 'Live clients', icon: UsersRound },\n      { href: '/projects', label: 'Projects', icon: FolderKanban }\n    ]
+    items: [
+      { href: '/live-clients', label: 'Live clients', icon: UsersRound },
+      { href: '/projects', label: 'Projects', icon: FolderKanban }
+    ]
   },
   {
     title: 'Finance',
