@@ -44,13 +44,14 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   if (!project) notFound();
 
   const empty = Promise.resolve({ data: null as null });
-  const [tasksRes, paymentsRes, activityRes, staffRes, dealsRes, prospectsRes, filesRes] = await Promise.all([
+  const [tasksRes, paymentsRes, activityRes, staffRes, dealsRes, prospectsRes, liveClientsRes, filesRes] = await Promise.all([
     supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(full_name)').eq('project_id', id).order('due_at', { ascending: true, nullsFirst: false }),
     !isStaff ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at').eq('project_id', id).order('paid_at', { ascending: false }) : empty,
     supabase.from('audit_logs').select('id, action, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').eq('entity_id', id).order('created_at', { ascending: false }).limit(10),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
     !isStaff ? supabase.from('deals').select('id, title').eq('status', 'won') : empty,
     supabase.from('prospects').select('id, company_name').order('company_name'),
+    supabase.from('live_clients').select('id, client_name').eq('is_active', true).order('client_name'),
     supabase.storage.from('project-files').list(id, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } })
   ]);
 
@@ -65,6 +66,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
   const dealOptions = ((dealsRes.data ?? []) as { id: string; title: string }[]).map((d) => ({ id: d.id, name: d.title }));
   const prospectOptions = (prospectsRes.data ?? []).map((p) => ({ id: p.id, name: p.company_name }));
+  const liveClients = (liveClientsRes.data ?? []).map((client) => ({ id: client.id, name: client.client_name }));
   const client = one(project.prospect as Rel<Client>);
   const deal = one(project.deal as Rel<{ id: string; title: string }>);
 
@@ -79,7 +81,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
     <>
       <PageHeader back={{ href: '/projects', label: 'All projects' }} title={project.project_name} description={project.client_name ? `Client: ${project.client_name}` : undefined}>
         <Badge tone={projectTone[project.status]}>{label(project.status)}</Badge>
-        {!isStaff ? <ProjectDialog action={saveProject} deals={dealOptions} staff={staff} project={project} isFounder={isFounder} /> : null}
+        {!isStaff ? <ProjectDialog action={saveProject} deals={dealOptions} staff={staff} liveClients={liveClients} project={project} isFounder={isFounder} /> : null}
         {isFounder ? <ActionForm action={deleteProject} confirm={{ title: 'Permanently delete this project?', description: 'Tasks will be detached and payment ledger entries retained without a project link. This cannot be undone.', confirmLabel: 'Delete project' }}><input type="hidden" name="id" value={project.id} /><Button type="submit" variant="danger">Delete</Button></ActionForm> : null}
         {!isStaff ? <LinkButton href={`/projects/${project.id}/invoice`} variant="ghost">Generate invoice</LinkButton> : null}
         <TaskDialog action={saveTask} staff={staff} prospects={prospectOptions} projects={[{ id: project.id, name: project.project_name }]} defaultProjectId={project.id} />
