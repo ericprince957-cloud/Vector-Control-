@@ -25,7 +25,7 @@ function NoData({ text = 'No data yet' }: { text?: string }) {
   return <p className="flex h-full min-h-40 items-center justify-center text-sm text-muted">{text}</p>;
 }
 
-export function MonthlyBars({ data, height = 260 }: { data: { month: string; revenue: number; expenses: number }[]; height?: number }) {
+export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; expenses: number }[]; height?: number; revenueName?: string }) {
   if (!data.some((d) => d.revenue || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -35,7 +35,7 @@ export function MonthlyBars({ data, height = 260 }: { data: { month: string; rev
         <YAxis {...axis} tickLine={false} axisLine={false} tickFormatter={naira} width={56} />
         <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabel} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v: number) => nairaFull(v)} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="revenue" name="Revenue received" fill={GOLD} radius={[3, 3, 0, 0]} />
+        <Bar dataKey="revenue" name={revenueName} fill={GOLD} radius={[3, 3, 0, 0]} />
         <Bar dataKey="expenses" name="Expenses" fill="#52525b" radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
