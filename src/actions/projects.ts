@@ -65,7 +65,9 @@ export async function saveProject(formData: FormData) {
       const { error: upErr } = await supabase.from('projects').update(values).eq('id', id);
       if (upErr) throw upErr;
       revalidatePath('/projects');
-      return withAuditWarning('Project updated', await audit('update', 'project', id, { status: data.status }));
+      revalidatePath('/overview');
+      revalidatePath('/finance');
+      return withAuditWarning(data.status === 'completed' ? 'Project completed. Its value has been added to your balance.' : 'Project updated', await audit('update', 'project', id, { status: data.status }));
     }
 
     const { data: created, error: inErr } = await supabase
@@ -75,6 +77,8 @@ export async function saveProject(formData: FormData) {
       .single();
     if (inErr) throw inErr;
     revalidatePath('/projects');
+    revalidatePath('/overview');
+    revalidatePath('/finance');
     return withAuditWarning('Project created', await audit('create', 'project', created.id, { name: data.project_name }));
   });
 }
