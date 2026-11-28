@@ -7,10 +7,9 @@ import { formatNGN, formatDate } from '@/lib/utils';
 import { Card, CardHeader, Table, TH, TD, Badge, EmptyState, DetailRow, StatCard, Button } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { ActionForm } from '@/components/action-form';
-import { DealDialog, PaymentDialog } from '@/components/forms';
+import { DealDialog } from '@/components/forms';
 import { DealStageControl } from '@/components/deal-controls';
 import { deleteDeal, saveDeal, updateDealStatus } from '@/actions/deals';
-import { savePayment } from '@/actions/finance';
 import { label } from '@/lib/constants';
 import { dealTone, paymentTone, projectTone, taskTone, one, netAmount } from '@/lib/ui-helpers';
 
@@ -88,7 +87,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
                 <CardHeader title="Payments for this deal" />
-                <PaymentDialog action={savePayment} deals={[{ id: deal.id, name: deal.title }]} projects={projects.map((p) => ({ id: p.id, name: p.project_name }))} defaultDealId={deal.id} defaultProjectId={projects[0]?.id} defaultClientName={prospect?.company_name ?? deal.title} />
+                
               </div>
               {!payments.length ? <EmptyState title="No payments recorded for this deal" /> : (
                 <Table minWidth={520}>
