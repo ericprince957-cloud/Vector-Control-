@@ -167,8 +167,8 @@ export function ProjectDialog({ action, deals, staff, liveClients, project, isFo
       <input type="hidden" name="currency" value="NGN" />
       <div className={grid}>
         <Field label="Project name *"><Input name="project_name" required defaultValue={project?.project_name} /></Field>
-        <Field label="Client"><Input name="client_name" defaultValue={project?.client_name ?? ''} /></Field>
-        <input type="hidden" name="client_name" value={project?.client_name ?? ''} />\n        <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
+        <Field label="Live client *"><Select name="live_client_id" required defaultValue={project?.live_client_id ?? ''}><option value="">Select an existing live client</option>{people(liveClients)}</Select></Field>
+        <Field label="Related won deal"><Select name="deal_id" defaultValue={project?.deal_id ?? ''}><option value="">None</option>{people(dealChoices)}</Select></Field>
         <Field label="Contract value (₦)" hint={project?.deal_id ? 'Edit the linked deal value to change this contract.' : isFounder ? undefined : 'Only the founder can change this.'}><Input name="contract_value" type="number" min="0" step="0.01" readOnly={!isFounder || Boolean(project?.deal_id)} defaultValue={project ? String(project.contract_value) : '0'} /></Field>
         <Field label="Start date"><Input name="start_date" type="date" defaultValue={day(project?.start_date)} /></Field>
         <Field label="Due date"><Input name="due_date" type="date" defaultValue={day(project?.due_date)} /></Field>
