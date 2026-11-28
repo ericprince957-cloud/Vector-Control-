@@ -9,6 +9,7 @@ import { ActionForm } from '@/components/action-form';
 import { DealDialog } from '@/components/forms';
 import { DealStageControl } from '@/components/deal-controls';
 import { deleteDeal, saveDeal, updateDealStatus } from '@/actions/deals';
+import { startProjectFromDeal } from '@/actions/projects';
 import { label } from '@/lib/constants';
 import { dealTone, one } from '@/lib/ui-helpers';
 
@@ -22,18 +23,20 @@ export default async function DealsPage() {
   const isFounder = profile.role === 'founder';
   const supabase = await createClient();
 
-  const [{ data: deals, error }, { data: prospects }, { data: staffList }] = await Promise.all([
+  const [{ data: deals, error }, { data: prospects }, { data: staffList }, { data: projects }] = await Promise.all([
     supabase
       .from('deals')
       .select('id, title, status, deal_value, expected_close_date, won_at, prospect_id, assigned_to, prospect:prospects(company_name), assigned:profiles!deals_assigned_to_fkey(full_name)')
       .order('created_at', { ascending: false }),
     supabase.from('prospects').select('id, company_name').order('company_name'),
-    supabase.from('profiles').select('id, full_name, email').eq('is_active', true)
+    supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
+    supabase.from('projects').select('id, deal_id').not('deal_id', 'is', null)
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
   const prospectOptions = (prospects ?? []).map((p) => ({ id: p.id, name: p.company_name }));
   const list = deals ?? [];
+  const projectByDeal = new Map((projects ?? []).filter((p) => p.deal_id).map((p) => [p.deal_id as string, p.id]));
   const sum = (status: string) => list.filter((d) => d.status === status).reduce((s, d) => s + Number(d.deal_value), 0);
   const openValue = sum('draft') + sum('proposal_sent') + sum('negotiation');
   const decided = list.filter((d) => d.status === 'won' || d.status === 'lost').length;
@@ -43,7 +46,7 @@ export default async function DealsPage() {
     <>
       <PageHeader
         title="Deals"
-        description={isFounder ? 'Approve pricing and manage client deals. Every deal automatically has a linked project.' : 'Submit deal drafts and record client responses. Every deal automatically has a linked project; final pricing and outcomes are approved by the founder.'}
+        description={isFounder ? 'Manage agreed client deals. Start a project only when delivery work actually begins.' : 'Submit deal drafts and record client responses. The founder approves pricing and starts delivery projects.'}
       >
         <DealDialog action={saveDeal} prospects={prospectOptions} staff={staff} isFounder={isFounder} />
       </PageHeader>
@@ -83,6 +86,18 @@ export default async function DealsPage() {
                       <div className="mt-3">
                         <DealStageControl action={updateDealStatus} dealId={d.id} status={d.status} isFounder={isFounder} compact />
                       </div>
+                      {isFounder && d.status === 'won' ? (
+                        <div className="mt-2">
+                          {projectByDeal.has(d.id) ? (
+                            <Link href={`/projects/${projectByDeal.get(d.id)}`} className="text-xs font-medium text-success hover:underline">Open project</Link>
+                          ) : (
+                            <ActionForm action={startProjectFromDeal}>
+                              <input type="hidden" name="deal_id" value={d.id} />
+                              <Button type="submit" variant="primary" size="sm" className="w-full">Start project</Button>
+                            </ActionForm>
+                          )}
+                        </div>
+                      ) : null}
                     </Card>
                   ))}
                 </div>
