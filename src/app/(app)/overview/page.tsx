@@ -86,19 +86,22 @@ export default async function OverviewPage() {
   const months: string[] = [];
   const base = new Date();
   for (let i = 5; i >= 0; i--) months.push(new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
-  const monthly = months.map((m) => ({
-    month: new Date(m + '-01').toLocaleDateString('en', { month: 'short' }),
-    revenue: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).reduce((s, p) => s + Number(p.contract_value ?? 0), 0)
-      + deals.filter((d) => Number(d.amount_paid ?? 0) > 0 && monthKey((d as { updated_at?: string }).updated_at ?? '') === m
-        && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value)))
-        .reduce((s, d) => s + Number(d.amount_paid ?? 0), 0),
-    expenses: expenses.filter((e) => monthKey(e.expense_date) === m).reduce((s, e) => s + Number(e.amount), 0),
-    revenueCount: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).length
-      + deals.filter((d) => Number(d.amount_paid ?? 0) > 0 && monthKey((d as { updated_at?: string }).updated_at ?? '') === m
-        && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value))).length,
-    expenseCount: expenses.filter((e) => monthKey(e.expense_date) === m).length,
-    prospects: prospects.filter((p) => monthKey(p.created_at) === m).length
-  }));
+  const monthly = months.map((m) => {
+    const completedThisMonth = projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m);
+    const dealPaymentsThisMonth = deals.filter((d) => Number(d.amount_paid ?? 0) > 0 && monthKey((d as { updated_at?: string }).updated_at ?? '') === m
+      && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value)));
+    const expensesThisMonth = expenses.filter((e) => monthKey(e.expense_date) === m);
+    return {
+      month: new Date(m + '-01').toLocaleDateString('en', { month: 'short' }),
+      revenue: dealPaymentsThisMonth.reduce((sum, deal) => sum + Number(deal.amount_paid ?? 0), 0),
+      completed: completedThisMonth.reduce((sum, project) => sum + Number(project.contract_value ?? 0), 0),
+      expenses: expensesThisMonth.reduce((sum, expense) => sum + Number(expense.amount), 0),
+      revenueCount: dealPaymentsThisMonth.length,
+      completedCount: completedThisMonth.length,
+      expenseCount: expensesThisMonth.length,
+      prospects: prospects.filter((p) => monthKey(p.created_at) === m).length
+    };
+  });
 
   const pipeline = ['draft', 'proposal_sent', 'negotiation', 'won', 'lost'].map((s) => ({ name: label(s), value: deals.filter((d) => d.status === s).length }));
 
@@ -145,7 +148,7 @@ export default async function OverviewPage() {
       prospects: prospects.length, won: wonDeals.length, openTasks: openTasks.length
     },
     conversion: conversionRate,
-    monthly: monthly.map(({ month, revenue, expenses: ex, revenueCount, expenseCount }) => ({ month, revenue, expenses: ex, revenueCount, expenseCount })),
+    monthly: monthly.map(({ month, revenue, completed, expenses: ex, revenueCount, completedCount, expenseCount }) => ({ month, revenue, completed, expenses: ex, revenueCount, completedCount, expenseCount })),
     pipeline,
     alerts,
     tasks: [...openTasks].sort((x, y) => (x.due_at ?? '9').localeCompare(y.due_at ?? '9')).map((t) => ({ id: t.id, title: t.title, due_at: t.due_at, priority: (t as { priority?: string }).priority ?? 'medium' })),
