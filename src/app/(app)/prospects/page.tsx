@@ -5,6 +5,7 @@ import { requireProfile } from '@/lib/auth';
 import { formatNGN, formatDate } from '@/lib/utils';
 import { Card, Table, TH, TD, EmptyState, Badge, ErrorState, LinkButton } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { InkSummary } from '@/components/home-widgets';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
 import { ProspectDialog } from '@/components/forms';
@@ -31,8 +32,8 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
 
   let query = supabase
     .from('prospects')
-    .select('id, company_name, contact_name, industry, email, phone, whatsapp_link, email_link, telegram_link, prefilled_message, status, source, estimated_value, next_follow_up_at, assigned_to, assigned:profiles!prospects_assigned_to_fkey(full_name)', { count: 'exact' })
-    .order(sp.sort === 'company' ? 'company_name' : sp.sort === 'value' ? 'estimated_value' : 'created_at', { ascending: sp.sort === 'company' });
+    .select('id, company_name, contact_name, industry, email, phone, whatsapp_link, email_link, telegram_link, prefilled_message, status, source, next_follow_up_at, assigned_to, assigned:profiles!prospects_assigned_to_fkey(full_name)', { count: 'exact' })
+    .order(sp.sort === 'company' ? 'company_name' : 'created_at', { ascending: sp.sort === 'company' });
 
   if (q) query = query.or(`company_name.ilike.%${q}%,contact_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
   if (sp.status === 'not_messaged') query = query.eq('status', 'new');
@@ -42,12 +43,13 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
   if (sp.staff === 'unassigned') query = query.is('assigned_to', null);
   else if (sp.staff) query = query.eq('assigned_to', sp.staff);
 
-  const [{ data: prospects, count, error }, { data: staffList }, { data: sources }, { count: notMessaged }, { count: totalCount }] = await Promise.all([
+  const [{ data: prospects, count, error }, { data: staffList }, { data: sources }, { count: notMessaged }, { count: totalCount }, { count: convertedCount }] = await Promise.all([
     query.range(from, to),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
     supabase.from('prospects').select('source').not('source', 'is', null).neq('source', ''),
     supabase.from('prospects').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-    supabase.from('prospects').select('id', { count: 'exact', head: true })
+    supabase.from('prospects').select('id', { count: 'exact', head: true }),
+    supabase.from('prospects').select('id', { count: 'exact', head: true }).eq('status', 'converted')
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
@@ -57,11 +59,22 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Prospects" description={isStaff ? 'Prospects you created or are assigned to.' : 'Every business in the Vector Codes pipeline.'}>
+      <PageHeader eyebrow="Sales" title="Prospects" description={isStaff ? 'People you message. No price is recorded here — you set one when a prospect accepts.' : 'People you message. No price is recorded here — the agreed price is set when a prospect is converted.'}>
         <LinkButton href="/api/export?type=prospects" variant="ghost">Export CSV</LinkButton>
         <CsvImportDialog action={importProspectsCSV} />
         <ProspectDialog action={saveProspect} staff={staff} canAssign={!isStaff} />
       </PageHeader>
+
+      <InkSummary
+        title="Outreach progress"
+        subtitle="Who you have messaged and who is left"
+        tiles={[
+          { value: totalCount ?? 0, label: 'Prospects', light: true },
+          { value: notMessaged ?? 0, label: 'Not messaged yet' },
+          { value: (totalCount ?? 0) - (notMessaged ?? 0), label: 'Messaged' },
+          { value: convertedCount ?? 0, label: 'Converted' }
+        ]}
+      />
 
       <nav aria-label="Messaging progress" className="mb-3 flex flex-wrap gap-2">
         {[
@@ -73,7 +86,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
           const href = c.key ? `/prospects?status=${c.key}` : '/prospects';
           return (
             <Link key={c.key} href={href} aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${active ? 'border-gold bg-gold/10 text-gold' : 'border-line-strong text-muted hover:text-text'}`}>
+              className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${active ? 'border-nav bg-nav text-nav-fg' : 'border-line-strong bg-surface text-muted hover:text-text'}`}>
               {c.label} <span className="tabular-nums opacity-80">{c.n}</span>
             </Link>
           );
@@ -88,7 +101,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
           { kind: 'select', name: 'status', label: 'Status', options: [{ value: 'not_messaged', label: 'Not messaged yet' }, { value: 'messaged', label: 'Messaged (any stage)' }, ...PROSPECT_STATUSES.map((s) => ({ value: s, label: label(s) }))] },
           { kind: 'select', name: 'source', label: 'Source', options: sourceList.map((s) => ({ value: s, label: s })) },
           ...(isStaff ? [] : [{ kind: 'select' as const, name: 'staff', label: 'Assigned to', options: [{ value: 'unassigned', label: 'Unassigned' }, ...staff.map((s) => ({ value: s.id, label: s.name }))] }]),
-          { kind: 'select', name: 'sort', label: 'Sort', options: [{ value: 'company', label: 'Company A–Z' }, { value: 'value', label: 'Highest value' }] }
+          { kind: 'select', name: 'sort', label: 'Sort', options: [{ value: 'company', label: 'Company A–Z' }] }
         ]}
       />
 
@@ -104,7 +117,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
           <>
             <Table minWidth={980}>
               <thead>
-                <tr><TH>Company</TH><TH>Contact</TH><TH>Message</TH><TH>Status</TH><TH>Source</TH><TH>Est. value</TH><TH>Assigned</TH><TH>Follow-up</TH></tr>
+                <tr><TH>Company</TH><TH>Contact</TH><TH>Message</TH><TH>Status</TH><TH>Source</TH><TH>Assigned</TH><TH>Follow-up</TH></tr>
               </thead>
               <tbody>
                 {rows.map((p) => {
@@ -120,7 +133,6 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
                       <TD><ContactPills prospectId={p.id} status={p.status} links={links} action={updateProspectStatus} /></TD>
                       <TD><StatusSelect prospectId={p.id} status={p.status} action={updateProspectStatus} /></TD>
                       <TD className="text-xs text-muted">{p.source || '—'}</TD>
-                      <TD className="tabular-nums">{formatNGN(p.estimated_value)}</TD>
                       <TD className="text-xs text-muted">{one(p.assigned as { full_name: string } | { full_name: string }[] | null)?.full_name ?? 'Unassigned'}</TD>
                       <TD className={`text-xs ${overdue ? 'text-danger' : ''}`}>{formatDate(p.next_follow_up_at)}{overdue ? ' · overdue' : ''}</TD>
                     </tr>

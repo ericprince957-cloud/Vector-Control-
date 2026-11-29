@@ -61,7 +61,8 @@ export default async function ProspectDetail({ params, searchParams }: { params:
   const rejections = rejectionsRes.data ?? [];
   const prospectPayments = (paymentsRes.data ?? []) as { id: string; amount: number; status: string; transaction_type: string; paid_at: string }[];
   const received = prospectPayments.reduce((sum, payment) => sum + netAmount(payment), 0);
-  const outstanding = Math.max(0, Number(prospect.estimated_value) - received);
+  const dealValue = deals.filter((d) => ['draft', 'proposal_sent', 'negotiation', 'won'].includes(d.status)).reduce((sum, d) => sum + Number(d.deal_value), 0);
+  const outstanding = Math.max(0, dealValue - received);
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
   const projectOptions = (projectsRes.data ?? []).map((p) => ({ id: p.id, name: p.project_name }));
   const thisProspect = [{ id: prospect.id, name: prospect.company_name }];
@@ -136,9 +137,9 @@ export default async function ProspectDetail({ params, searchParams }: { params:
               <DetailRow label="Location">{prospect.location || '—'}</DetailRow>
               <DetailRow label="Industry">{prospect.industry || '—'}</DetailRow>
               <DetailRow label="Source">{prospect.source || '—'}</DetailRow>
-              <DetailRow label="Agreed / estimated value">{formatNGN(prospect.estimated_value)}</DetailRow>
-              {!isStaff ? <DetailRow label="Received">{formatNGN(received)}</DetailRow> : null}
-              {!isStaff ? <DetailRow label="Outstanding">{formatNGN(outstanding)}</DetailRow> : null}
+              {!isStaff && deals.length ? <DetailRow label="Agreed deal value">{formatNGN(dealValue)}</DetailRow> : null}
+              {!isStaff && deals.length ? <DetailRow label="Received so far">{formatNGN(received)}</DetailRow> : null}
+              {!isStaff && deals.length ? <DetailRow label="Still to pay">{formatNGN(outstanding)}</DetailRow> : null}
               <DetailRow label="Next follow-up">{formatDate(prospect.next_follow_up_at)}</DetailRow>
               <DetailRow label="Added">{formatDate(prospect.created_at)}</DetailRow>
             </dl>
@@ -166,7 +167,7 @@ export default async function ProspectDetail({ params, searchParams }: { params:
               <CardHeader title="Next steps" />
               <div className="space-y-2 p-4">
                 <LinkButton href="/deals" variant="ghost" className="w-full">Go to deals</LinkButton>
-                <p className="text-[11px] text-muted">Create a deal from the Deals page and link it to this prospect.</p>
+                <p className="text-[11px] text-muted">A prospect is just someone you message. Mark them Converted and enter the agreed price when they accept; money counts only after the project is completed.</p>
               </div>
             </Card>
           </div>

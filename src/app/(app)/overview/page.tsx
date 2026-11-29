@@ -36,7 +36,7 @@ export default async function OverviewPage() {
   const supabase = await createClient();
 
   const empty = Promise.resolve({ data: null as null, error: null });
-  const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes] = await Promise.all([
+  const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes, balanceRes] = await Promise.all([
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('prospects').select('id, company_name, status, next_follow_up_at, created_at, industry').order('created_at', { ascending: false }),
@@ -50,7 +50,9 @@ export default async function OverviewPage() {
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
-      : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, prospect:prospects(company_name)').order('contacted_at', { ascending: false }).limit(8)
+      : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, prospect:prospects(company_name)').order('contacted_at', { ascending: false }).limit(8),
+    // Single source of truth: completed project value - expenses (see migration 0023).
+    supabase.from('business_balance' as never).select('balance').maybeSingle()
   ]);
 
   const loadError = [prospectsRes.error, dealsRes.error, tasksRes.error, projectsRes.error].find(Boolean);
@@ -76,7 +78,7 @@ export default async function OverviewPage() {
   const completedProjects = projects.filter((p) => p.status === 'completed');
   const completedProjectValue = completedProjects.reduce((sum, project) => sum + Number(project.contract_value ?? 0), 0);
   const totalExpenses = expenses.reduce((sum, expense) => sum + Number(expense.amount ?? 0), 0);
-  const availableBalance = completedProjectValue - totalExpenses;
+  const availableBalance = Number((balanceRes.data as { balance?: number } | null)?.balance ?? completedProjectValue - totalExpenses);
   const bookedRevenue = wonDeals.reduce((s, d) => s + Number(d.deal_value), 0);
   const conversionRate = prospects.length ? (wonDeals.length / prospects.length) * 100 : 0;
 

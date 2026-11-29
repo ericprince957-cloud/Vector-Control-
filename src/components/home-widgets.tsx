@@ -42,3 +42,25 @@ export function InkTile({ value, label, light }: { value: ReactNode; label: stri
     </div>
   );
 }
+
+/** Dark summary card used at the top of module pages: a title plus a row of big-number tiles. */
+export function InkSummary({ title, subtitle, tiles, className }: {
+  title: string;
+  subtitle?: string;
+  tiles: { value: ReactNode; label: string; light?: boolean }[];
+  className?: string;
+}) {
+  return (
+    <section aria-label={title} className={cn('vc-ink mb-5 p-5', className)}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">{title}</h2>
+          {subtitle ? <p className="vc-muted mt-0.5 text-xs">{subtitle}</p> : null}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tiles.map((t) => <InkTile key={t.label} value={t.value} label={t.label} light={t.light} />)}
+      </div>
+    </section>
+  );
+}

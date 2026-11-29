@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireProfile } from '@/lib/auth';
 import { formatNGN, formatDate } from '@/lib/utils';
-import { Card, Table, TH, TD, EmptyState, Badge, ErrorState, StatCard } from '@/components/ui';
+import { Card, Table, TH, TD, EmptyState, Badge, ErrorState } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { InkSummary } from '@/components/home-widgets';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
 import { ProjectDialog } from '@/components/forms';
@@ -64,16 +65,22 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Projects" description={isFounder ? 'Delivery workspace. Only you can approve new client projects and contract-term changes.' : 'Client projects you are assigned to.'}>
+      <PageHeader eyebrow="Delivery" title="Projects" description={isFounder ? 'Delivery workspace. Only you can approve new client projects and contract-term changes.' : 'Client projects you are assigned to.'}>
         {isFounder ? (liveClients.length ? <ProjectDialog action={saveProject} deals={dealOptions} staff={staff} liveClients={liveClients} /> : <Link href="/live-clients" className="inline-flex min-h-10 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-gold hover:bg-gold/10">Add a live client first</Link>) : null}
       </PageHeader>
 
-      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatCard label="Active projects" value={active.length} />
-        <StatCard label="Overdue" value={overdue.length} tone={overdue.length ? 'red' : undefined} />
-        <StatCard label="Completed" value={all.filter((p) => p.status === 'completed').length} tone="green" />
-        {!isStaff ? <><StatCard label="Active contract value" value={formatNGN(active.reduce((s, p) => s + Number(p.contract_value), 0))} tone="gold" /><StatCard label="Completed project value" value={formatNGN(all.filter((p) => p.status === 'completed').reduce((s, p) => s + Number(p.contract_value), 0))} tone="green" /></> : <StatCard label="On hold" value={all.filter((p) => p.status === 'on_hold').length} />}
-      </section>
+      <InkSummary
+        title="Delivery overview"
+        subtitle={isStaff ? 'Your assigned projects' : 'Money is added to your balance only when a project is marked completed'}
+        tiles={[
+          { value: active.length, label: 'In progress', light: true },
+          { value: overdue.length, label: 'Overdue' },
+          { value: all.filter((p) => p.status === 'completed').length, label: 'Completed' },
+          isStaff
+            ? { value: all.filter((p) => p.status === 'on_hold').length, label: 'On hold' }
+            : { value: formatNGN(all.filter((p) => p.status === 'completed').reduce((s, p) => s + Number(p.contract_value), 0)), label: 'Earned (completed)' }
+        ]}
+      />
 
       <FilterBar
         basePath="/projects"

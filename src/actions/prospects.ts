@@ -103,7 +103,6 @@ export async function saveProspect(formData: FormData) {
       website_url: data.website_url ?? '',
       location: data.location ?? '',
       source: data.source ?? '',
-      estimated_value: data.estimated_value,
       currency: data.currency,
       notes: data.notes ?? '',
       status: data.status,
@@ -266,7 +265,6 @@ export async function importProspectsCSV(formData: FormData) {
     };
     const rows = matrix.slice(1).map((row) => {
       const company = find(row, 'company_name');
-      const amount = Number(find(row, 'estimated_value').replace(/[₦,\s]/g, '')) || 0;
       return {
         company_name: company,
         contact_name: find(row, 'contact_name'),
@@ -280,7 +278,6 @@ export async function importProspectsCSV(formData: FormData) {
         website_url: find(row, 'website_url'),
         location: find(row, 'location'),
         source: find(row, 'source') || 'csv_import',
-        estimated_value: amount,
         currency: 'NGN',
         status: 'new' as const,
         created_by: profile.id
