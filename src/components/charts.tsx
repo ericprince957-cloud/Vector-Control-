@@ -29,9 +29,10 @@ function NoData({ text = 'No data yet' }: { text?: string }) {
   return <p className="flex h-full min-h-40 items-center justify-center text-sm text-muted">{text}</p>;
 }
 
-export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; expenses: number; revenueCount?: number; expenseCount?: number }[]; height?: number; revenueName?: string }) {
+export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[]; height?: number; revenueName?: string }) {
   if (!data.some((d) => d.revenue || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
   const totalRevenue = data.reduce((s, d) => s + d.revenue, 0);
+  const totalCompleted = data.reduce((s, d) => s + Number(d.completed ?? 0), 0);
   const totalExpenses = data.reduce((s, d) => s + d.expenses, 0);
   return (
     <div>
@@ -42,12 +43,13 @@ export function MonthlyBars({ data, height = 260, revenueName = 'Revenue receive
         <YAxis {...axis} tickLine={false} axisLine={false} tickFormatter={naira} width={56} />
         <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabel} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v: number) => nairaFull(v)} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="revenue" name={revenueName} fill={GOLD} radius={[3, 3, 0, 0]} />
+        <Bar dataKey="revenue" name="Deal payments received" fill={GOLD} radius={[3, 3, 0, 0]} />
+        <Bar dataKey="completed" name="Completed project value" fill="#7dd3fc" radius={[3, 3, 0, 0]} />
         <Bar dataKey="expenses" name="Expenses" fill="#52525b" radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
-    <CountFooter items={data.reduce((s, d) => s + (d.revenueCount ?? 0) + (d.expenseCount ?? 0), 0) || data.filter((d) => d.revenue || d.expenses).length} total={totalRevenue - totalExpenses} money />
-    <p className="mt-1 text-[10px] text-muted">Net movement · {nairaFull(totalRevenue)} received / {nairaFull(totalExpenses)} spent</p>
+    <CountFooter items={data.reduce((s, d) => s + (d.revenueCount ?? 0) + (d.completedCount ?? 0) + (d.expenseCount ?? 0), 0) || data.filter((d) => d.revenue || d.completed || d.expenses).length} total={totalRevenue + totalCompleted - totalExpenses} money />
+    <p className="mt-1 text-[10px] text-muted">Deal payments {nairaFull(totalRevenue)} · completed project value {nairaFull(totalCompleted)} · expenses {nairaFull(totalExpenses)}</p>
     </div>
   );
 }
