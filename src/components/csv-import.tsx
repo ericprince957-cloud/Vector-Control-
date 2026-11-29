@@ -26,7 +26,7 @@ export function CsvImportDialog({ action }: { action: (fd: FormData) => Promise<
         </div>
         <div className="rounded-lg bg-surface-2 p-3 text-xs text-muted">
           <p className="mb-1 font-medium text-foreground">Recognised columns</p>
-          Company Name, Contact Name, Phone, Email, WhatsApp Link, Email Link, Telegram Link, Prefilled Message, Industry, Website, Location, Source, Estimated Value.
+          Company Name, Contact Name, Phone, Email, WhatsApp Link, Email Link, Telegram Link, Prefilled Message, Industry, Website, Location, Source.
           <p className="mt-2">Header names can use spaces or underscores. Column order does not matter. Rows without a company name are skipped.</p>
         </div>
       </div>
