@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Bell, CheckCircle2, Circle, ListChecks, Plus, ArrowUpRight } from 'lucide-react';
 import { formatNGN, formatDate } from '@/lib/utils';
 import { Card, CardHeader, EmptyState, Badge } from '@/components/ui';
-import { TrendLine, DonutChart } from '@/components/charts';
+import { MonthlyBars, DonutChart } from '@/components/charts';
+import { RealtimeDashboardSync } from '@/components/realtime-dashboard-sync';
 import { Ring, MiniRing, InkTile } from '@/components/home-widgets';
 import { label } from '@/lib/constants';
 import { paymentTone, leadTone, projectTone } from '@/lib/ui-helpers';
@@ -15,7 +16,7 @@ export type CCData = {
   balance: number;
   counts: { activeDeals: number; liveClients: number; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
   conversion: number;
-  monthly: { month: string; revenue: number; expenses: number }[];
+  monthly: { month: string; revenue: number; expenses: number; revenueCount?: number; expenseCount?: number }[];
   pipeline: { name: string; value: number }[];
   alerts: { key: string; text: string; href: string; tone: 'red' | 'amber' }[];
   tasks: { id: string; title: string; due_at: string | null; priority: string }[];
@@ -41,10 +42,10 @@ export function CommandCenterView({ d }: { d: CCData }) {
   const hasChart = d.monthly.some((m) => m.revenue || m.expenses);
   return (
     <>
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <p className="vc-eyebrow mb-1">{d.roleLabel}</p>
         <h1 className="text-[30px] font-semibold leading-tight tracking-tight">Hi, {d.firstName}!</h1>
-        <p className="mt-1 text-sm text-muted">{d.dateText}</p>
+        <div><p className="mt-1 text-sm text-muted">{d.dateText}</p><RealtimeDashboardSync /></div>
       </div>
 
       <div className="vc-enter grid gap-4 lg:grid-cols-12">
@@ -79,11 +80,11 @@ export function CommandCenterView({ d }: { d: CCData }) {
         {/* Earnings chart */}
         <Card className="min-w-0 p-5 lg:col-span-4">
           <div className="flex items-start justify-between">
-            <h2 className="text-base font-semibold">Monthly earnings</h2>
+            <h2 className="text-base font-semibold">Money movement</h2>
             <span className="vc-eyebrow">Last 6 months</span>
           </div>
-          <p className="mt-1 text-xs text-muted">Added when a project is marked completed</p>
-          <div className="mt-3">{hasChart ? <TrendLine data={d.monthly} dataKey="revenue" name="Earnings" height={190} /> : <p className="flex h-[190px] items-center justify-center text-sm text-muted">No earnings yet</p>}</div>
+          <p className="mt-1 text-xs text-muted">Money received vs expenses · last 6 months</p>
+          <div className="mt-3">{hasChart ? <MonthlyBars data={d.monthly} height={190} revenueName="Received / earned" /> : <p className="flex h-[190px] items-center justify-center text-sm text-muted">No money movement yet</p>}</div>
         </Card>
 
         {/* Conversion ring */}
