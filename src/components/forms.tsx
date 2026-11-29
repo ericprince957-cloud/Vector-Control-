@@ -103,7 +103,7 @@ export function DealDialog({ action, clients, staff, isFounder, deal }: { action
         <Field label={isFounder ? 'Deal value (₦)' : 'Proposed value (₦)'} hint={isFounder ? undefined : 'Final pricing is approved by the founder.'}>
           <Input name="deal_value" type="number" min="0" step="0.01" defaultValue={deal ? String(deal.deal_value) : '0'} />
         </Field>
-        {deal && isFounder ? <Field label="Amount paid so far (₦)" hint="Tracking only. This does not add money to the business balance or create a payment transaction."><Input name="amount_paid" type="number" min="0" step="0.01" defaultValue={String(deal.amount_paid ?? 0)} /></Field> : null}
+        {isFounder ? <Field label="Amount paid so far (₦)" hint="Counts toward your business balance until a matching project is completed. Cannot exceed the deal value."><Input name="amount_paid" type="number" min="0" max={deal ? String(deal.deal_value) : undefined} step="0.01" defaultValue={String(deal?.amount_paid ?? 0)} /></Field> : null}
         <Field label="Expected close date"><Input name="expected_close_date" type="date" defaultValue={day(deal?.expected_close_date)} /></Field>
         {isFounder ? (
           <>
