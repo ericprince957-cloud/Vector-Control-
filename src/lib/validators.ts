@@ -30,6 +30,7 @@ export const dealSchema = z.object({
   live_client_id: z.string().uuid('Select a live client'),
   description: optionalText,
   deal_value: money.default(0),
+  amount_paid: money.default(0),
   currency: z.string().length(3).default('NGN'),
   expected_close_date: nullableDate,
   assigned_to: z.string().uuid().optional().nullable().or(z.literal('')),
