@@ -40,7 +40,7 @@ export default async function OverviewPage() {
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').order('created_at', { ascending: false }),
-    supabase.from('deals').select('id, title, status, deal_value, amount_paid, currency, live_client_id, expected_close_date, prospect:live_clients(company_name:client_name)'),
+    supabase.from('deals').select('id, title, status, deal_value, amount_paid, currency, live_client_id, expected_close_date, updated_at, prospect:live_clients(company_name:client_name)'),
     canViewFinance
       ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at, client_name, deal:deals(title)').order('paid_at', { ascending: false })
       : empty,
