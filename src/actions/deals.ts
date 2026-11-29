@@ -27,6 +27,7 @@ export async function saveDeal(formData: FormData) {
       live_client_id: data.live_client_id,
       description: data.description ?? '',
       deal_value: profile.role === 'staff' && !id ? 0 : data.deal_value,
+      ...(profile.role === 'founder' && id ? { amount_paid: data.amount_paid } : {}),
       currency: data.currency,
       expected_close_date: blankToNull(data.expected_close_date as string),
       assigned_to: assignedTo,
