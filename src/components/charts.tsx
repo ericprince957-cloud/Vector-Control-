@@ -30,7 +30,7 @@ function NoData({ text = 'No data yet' }: { text?: string }) {
 }
 
 export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[]; height?: number; revenueName?: string }) {
-  if (!data.some((d) => d.revenue || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
+  if (!data.some((d) => d.revenue || d.completed || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
   const totalRevenue = data.reduce((s, d) => s + d.revenue, 0);
   const totalCompleted = data.reduce((s, d) => s + Number(d.completed ?? 0), 0);
   const totalExpenses = data.reduce((s, d) => s + d.expenses, 0);
