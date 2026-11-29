@@ -21,13 +21,20 @@ function nairaFull(v: number) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(v);
 }
 
+function CountFooter({ items, total, money = false }: { items: number; total: number; money?: boolean }) {
+  return <div className="mt-2 flex items-center justify-between border-t border-line/60 pt-2 text-[11px] text-muted"><span>{items} data point{items === 1 ? '' : 's'}</span><strong className="tabular-nums text-text">{money ? nairaFull(total) : total.toLocaleString('en-NG')} total</strong></div>;
+}
+
 function NoData({ text = 'No data yet' }: { text?: string }) {
   return <p className="flex h-full min-h-40 items-center justify-center text-sm text-muted">{text}</p>;
 }
 
 export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; expenses: number }[]; height?: number; revenueName?: string }) {
   if (!data.some((d) => d.revenue || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
+  const totalRevenue = data.reduce((s, d) => s + d.revenue, 0);
+  const totalExpenses = data.reduce((s, d) => s + d.expenses, 0);
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
@@ -39,12 +46,17 @@ export function MonthlyBars({ data, height = 260, revenueName = 'Revenue receive
         <Bar dataKey="expenses" name="Expenses" fill="#52525b" radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
+    <CountFooter items={data.filter((d) => d.revenue || d.expenses).length} total={totalRevenue - totalExpenses} money />
+    <p className="mt-1 text-[10px] text-muted">Net movement · {nairaFull(totalRevenue)} received / {nairaFull(totalExpenses)} spent</p>
+    </div>
   );
 }
 
 export function TrendLine({ data, dataKey, name, height = 220, color = GOLD }: { data: Record<string, unknown>[]; dataKey: string; name: string; height?: number; color?: string }) {
   if (!data.some((d) => Number(d[dataKey]))) return <NoData />;
+  const total = data.reduce((s, d) => s + Number(d[dataKey] ?? 0), 0);
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
@@ -54,13 +66,17 @@ export function TrendLine({ data, dataKey, name, height = 220, color = GOLD }: {
         <Line type="monotone" dataKey={dataKey} name={name} stroke={color} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
       </LineChart>
     </ResponsiveContainer>
+    <CountFooter items={data.filter((d) => Number(d[dataKey] ?? 0) !== 0).length} total={total} money={dataKey.toLowerCase().includes('revenue') || dataKey.toLowerCase().includes('profit')} />
+    </div>
   );
 }
 
 export function DonutChart({ data, height = 240 }: { data: { name: string; value: number }[]; height?: number }) {
   const filtered = data.filter((d) => d.value > 0);
   if (filtered.length === 0) return <NoData />;
+  const total = filtered.reduce((s, d) => s + d.value, 0);
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
         <Pie data={filtered} dataKey="value" nameKey="name" innerRadius={52} outerRadius={84} paddingAngle={2} stroke="var(--color-surface)">
@@ -70,12 +86,16 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
         <Legend wrapperStyle={{ fontSize: 12 }} />
       </PieChart>
     </ResponsiveContainer>
+    <CountFooter items={filtered.length} total={total} />
+    </div>
   );
 }
 
 export function HorizontalBars({ data, height = 240, money = false }: { data: { name: string; value: number }[]; height?: number; money?: boolean }) {
   if (!data.some((d) => d.value)) return <NoData />;
+  const total = data.reduce((s, d) => s + d.value, 0);
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid stroke={GRID} strokeDasharray="3 3" horizontal={false} />
@@ -85,12 +105,16 @@ export function HorizontalBars({ data, height = 240, money = false }: { data: { 
         <Bar dataKey="value" name={money ? 'Value' : 'Count'} fill={GOLD} radius={[0, 3, 3, 0]} />
       </BarChart>
     </ResponsiveContainer>
+    <CountFooter items={data.filter((d) => d.value !== 0).length} total={total} money={money} />
+    </div>
   );
 }
 
 export function ProfitLine({ data, height = 240 }: { data: { month: string; profit: number }[]; height?: number }) {
   if (!data.some((d) => d.profit)) return <NoData text="No profitability data in this period" />;
+  const total = data.reduce((s, d) => s + d.profit, 0);
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
@@ -100,5 +124,7 @@ export function ProfitLine({ data, height = 240 }: { data: { month: string; prof
         <Line type="monotone" dataKey="profit" name="Net result" stroke={GOLD} strokeWidth={2} dot={{ r: 2, fill: GOLD }} />
       </LineChart>
     </ResponsiveContainer>
+    <CountFooter items={data.filter((d) => d.profit !== 0).length} total={total} money />
+    </div>
   );
 }
