@@ -38,9 +38,16 @@ export async function saveProject(formData: FormData) {
     }
 
     let assignedTo = blankToNull(data.assigned_to);
-    if (!assignedTo && data.deal_id) {
-      const { data: deal } = await supabase.from('deals').select('assigned_to').eq('id', data.deal_id).maybeSingle();
-      assignedTo = deal?.assigned_to ?? null;
+    if (data.deal_id) {
+      const { data: linkedDeal, error: linkedDealError } = await supabase
+        .from('deals').select('assigned_to, deal_value, currency, live_client_id').eq('id', data.deal_id).maybeSingle();
+      if (linkedDealError) throw linkedDealError;
+      if (!linkedDeal) throw new Error('The linked deal could not be found.');
+      if (linkedDeal.live_client_id !== liveClient.id) throw new Error('The project and deal must use the same live client.');
+      if (Number(linkedDeal.deal_value) !== data.contract_value || linkedDeal.currency !== data.currency) {
+        throw new Error('Project price and currency must match the linked deal exactly.');
+      }
+      if (!assignedTo) assignedTo = linkedDeal.assigned_to ?? null;
     }
 
     const values: TablesUpdate<'projects'> = {
