@@ -16,7 +16,7 @@ export type CCData = {
   balance: number;
   counts: { activeDeals: number; liveClients: number; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
   conversion: number;
-  monthly: { month: string; revenue: number; expenses: number; revenueCount?: number; expenseCount?: number }[];
+  monthly: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[];
   pipeline: { name: string; value: number }[];
   alerts: { key: string; text: string; href: string; tone: 'red' | 'amber' }[];
   tasks: { id: string; title: string; due_at: string | null; priority: string }[];
@@ -42,10 +42,12 @@ export function CommandCenterView({ d }: { d: CCData }) {
   const hasChart = d.monthly.some((m) => m.revenue || m.expenses);
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-6">
         <p className="vc-eyebrow mb-1">{d.roleLabel}</p>
-        <h1 className="text-[30px] font-semibold leading-tight tracking-tight">Hi, {d.firstName}!</h1>
-        <div><p className="mt-1 text-sm text-muted">{d.dateText}</p><RealtimeDashboardSync /></div>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight">Hi, {d.firstName}!</h1>
+          <div><p className="text-sm text-muted">{d.dateText}</p><RealtimeDashboardSync /></div>
+        </div>
       </div>
 
       <div className="vc-enter grid gap-4 lg:grid-cols-12">
@@ -83,7 +85,7 @@ export function CommandCenterView({ d }: { d: CCData }) {
             <h2 className="text-base font-semibold">Money movement</h2>
             <span className="vc-eyebrow">Last 6 months</span>
           </div>
-          <p className="mt-1 text-xs text-muted">Money received vs expenses · last 6 months</p>
+          <p className="mt-1 text-xs text-muted">Deal receipts, completed project value and expenses</p>
           <div className="mt-3">{hasChart ? <MonthlyBars data={d.monthly} height={190} revenueName="Received / earned" /> : <p className="flex h-[190px] items-center justify-center text-sm text-muted">No money movement yet</p>}</div>
         </Card>
 
