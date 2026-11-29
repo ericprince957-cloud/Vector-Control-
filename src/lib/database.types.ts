@@ -229,6 +229,7 @@ export type Database = {
           created_by: string | null
           currency: string
           deal_value: number
+          amount_paid: number
           description: string | null
           expected_close_date: string | null
           id: string
@@ -245,6 +246,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           deal_value?: number
+          amount_paid?: number
           description?: string | null
           expected_close_date?: string | null
           id?: string
@@ -261,6 +263,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           deal_value?: number
+          amount_paid?: number
           description?: string | null
           expected_close_date?: string | null
           id?: string
