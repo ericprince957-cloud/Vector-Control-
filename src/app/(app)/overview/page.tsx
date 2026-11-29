@@ -40,13 +40,13 @@ export default async function OverviewPage() {
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').order('created_at', { ascending: false }),
-    supabase.from('deals').select('id, title, status, deal_value, expected_close_date, prospect:live_clients(company_name:client_name)'),
+    supabase.from('deals').select('id, title, status, deal_value, amount_paid, currency, live_client_id, expected_close_date, prospect:live_clients(company_name:client_name)'),
     canViewFinance
       ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at, client_name, deal:deals(title)').order('paid_at', { ascending: false })
       : empty,
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
     supabase.from('tasks').select('id, title, status, priority, due_at, project_id'),
-    supabase.from('projects').select('id, project_name, client_name, status, due_date, contract_value, completed_at'),
+    supabase.from('projects').select('id, project_name, client_name, live_client_id, deal_id, currency, status, due_date, contract_value, completed_at'),
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
@@ -88,7 +88,10 @@ export default async function OverviewPage() {
   for (let i = 5; i >= 0; i--) months.push(new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
   const monthly = months.map((m) => ({
     month: new Date(m + '-01').toLocaleDateString('en', { month: 'short' }),
-    revenue: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).reduce((s, p) => s + Number(p.contract_value ?? 0), 0),
+    revenue: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).reduce((s, p) => s + Number(p.contract_value ?? 0), 0)
+      + deals.filter((d) => Number(d.amount_paid ?? 0) > 0 && monthKey((d as { updated_at?: string }).updated_at ?? '') === m
+        && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value)))
+        .reduce((s, d) => s + Number(d.amount_paid ?? 0), 0),
     expenses: expenses.filter((e) => monthKey(e.expense_date) === m).reduce((s, e) => s + Number(e.amount), 0),
     prospects: prospects.filter((p) => monthKey(p.created_at) === m).length
   }));
