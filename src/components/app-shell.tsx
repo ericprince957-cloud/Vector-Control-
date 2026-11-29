@@ -29,7 +29,8 @@ const REALTY_NAV: NavGroup[] = [
       { href: '/realty/contacts', label: 'Contacts', icon: Users, roles: ['founder'] },
       { href: '/realty/enquiries', label: 'Enquiries', icon: Inbox, roles: ['founder'] },
       { href: '/realty/partnerships', label: 'Partnerships', icon: Handshake, roles: ['founder'] },
-      { href: '/realty/deals', label: 'Deals', icon: Briefcase }
+      { href: '/realty/deals', label: 'Deals', icon: Briefcase },
+      { href: '/realty/checklist', label: 'Checklist', icon: CheckSquare, roles: ['founder'] }
     ]
   }
 ];
