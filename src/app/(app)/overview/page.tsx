@@ -93,6 +93,10 @@ export default async function OverviewPage() {
         && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value)))
         .reduce((s, d) => s + Number(d.amount_paid ?? 0), 0),
     expenses: expenses.filter((e) => monthKey(e.expense_date) === m).reduce((s, e) => s + Number(e.amount), 0),
+    revenueCount: projects.filter((p) => p.status === 'completed' && p.completed_at && monthKey(p.completed_at) === m).length
+      + deals.filter((d) => Number(d.amount_paid ?? 0) > 0 && monthKey((d as { updated_at?: string }).updated_at ?? '') === m
+        && !projects.some((p) => p.status === 'completed' && p.live_client_id === d.live_client_id && p.currency === d.currency && Number(p.contract_value) === Number(d.deal_value))).length,
+    expenseCount: expenses.filter((e) => monthKey(e.expense_date) === m).length,
     prospects: prospects.filter((p) => monthKey(p.created_at) === m).length
   }));
 
@@ -141,7 +145,7 @@ export default async function OverviewPage() {
       prospects: prospects.length, won: wonDeals.length, openTasks: openTasks.length
     },
     conversion: conversionRate,
-    monthly: monthly.map(({ month, revenue, expenses: ex }) => ({ month, revenue, expenses: ex })),
+    monthly: monthly.map(({ month, revenue, expenses: ex, revenueCount, expenseCount }) => ({ month, revenue, expenses: ex, revenueCount, expenseCount })),
     pipeline,
     alerts,
     tasks: [...openTasks].sort((x, y) => (x.due_at ?? '9').localeCompare(y.due_at ?? '9')).map((t) => ({ id: t.id, title: t.title, due_at: t.due_at, priority: (t as { priority?: string }).priority ?? 'medium' })),
