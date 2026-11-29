@@ -95,10 +95,10 @@ export function CommandCenterView({ d }: { d: CCData }) {
           <div className="mt-3 flex flex-1 items-center gap-4">
             <ul className="flex-1 space-y-2 text-xs text-muted">
               <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-gold" />Leads <b className="ml-auto text-text">{d.counts.prospects}</b></li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-muted" />Won deals <b className="ml-auto text-text">{d.counts.won}</b></li>
+              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-muted" />Became clients <b className="ml-auto text-text">{d.counts.won}</b></li>
               <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-line-strong" />Open tasks <b className="ml-auto text-text">{d.counts.openTasks}</b></li>
             </ul>
-            <Ring value={d.conversion} size={104} stroke={9} sub="won" />
+            <Ring value={d.conversion} size={104} stroke={9} sub="of leads" />
           </div>
           <div className="mt-4 flex gap-2">
             <Link href="/reports" className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-line-strong text-xs font-semibold hover:border-text">Open reports</Link>

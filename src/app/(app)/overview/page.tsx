@@ -80,7 +80,8 @@ export default async function OverviewPage() {
   const totalExpenses = expenses.reduce((sum, expense) => sum + Number(expense.amount ?? 0), 0);
   const availableBalance = Number((balanceRes.data as { balance?: number } | null)?.balance ?? completedProjectValue - totalExpenses);
   const bookedRevenue = wonDeals.reduce((s, d) => s + Number(d.deal_value), 0);
-  const conversionRate = prospects.length ? (wonDeals.length / prospects.length) * 100 : 0;
+  const convertedLeads = prospects.filter((p) => p.status === 'converted').length;
+  const conversionRate = prospects.length ? Math.min(100, (convertedLeads / prospects.length) * 100) : 0;
 
   // Last 6 months — revenue counts only successful payments, refunds netted.
   const months: string[] = [];
@@ -145,7 +146,7 @@ export default async function OverviewPage() {
     counts: {
       activeDeals: activeDeals.length, liveClients: liveClientCount, projectsTotal: projects.length,
       projectsActive: activeProjects.length, projectsDone: completedProjects.length,
-      prospects: prospects.length, won: wonDeals.length, openTasks: openTasks.length
+      prospects: prospects.length, won: convertedLeads, openTasks: openTasks.length
     },
     conversion: conversionRate,
     monthly: monthly.map(({ month, revenue, completed, expenses: ex, revenueCount, completedCount, expenseCount }) => ({ month, revenue, completed, expenses: ex, revenueCount, completedCount, expenseCount })),
