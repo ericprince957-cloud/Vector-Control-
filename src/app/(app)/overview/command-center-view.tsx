@@ -39,7 +39,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
 
 export function CommandCenterView({ d }: { d: CCData }) {
   const nowIso = new Date().toISOString();
-  const hasChart = d.monthly.some((m) => m.revenue || m.expenses);
+  const hasChart = d.monthly.some((m) => m.revenue || m.completed || m.expenses);
   return (
     <>
       <div className="mb-6">
