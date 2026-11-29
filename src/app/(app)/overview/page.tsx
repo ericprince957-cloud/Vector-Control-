@@ -9,7 +9,7 @@ import { StaffHome } from './staff-home';
 import { CommandCenterView, type CCData } from './command-center-view';
 import { MonthlyBars, TrendLine, DonutChart } from '@/components/charts';
 import { label } from '@/lib/constants';
-import { netAmount, one, paymentTone, prospectTone, projectTone } from '@/lib/ui-helpers';
+import { netAmount, one, paymentTone, leadTone, projectTone } from '@/lib/ui-helpers';
 
 export const metadata: Metadata = { title: 'Overview', description: 'Executive overview of Vector Codes operations.' };
 export const dynamic = 'force-dynamic';
@@ -39,8 +39,8 @@ export default async function OverviewPage() {
   const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes, balanceRes] = await Promise.all([
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
-    supabase.from('prospects').select('id, company_name, status, next_follow_up_at, created_at, industry').order('created_at', { ascending: false }),
-    supabase.from('deals').select('id, title, status, deal_value, expected_close_date, prospect:prospects(company_name)'),
+    supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').order('created_at', { ascending: false }),
+    supabase.from('deals').select('id, title, status, deal_value, expected_close_date, prospect:live_clients(company_name:client_name)'),
     canViewFinance
       ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at, client_name, deal:deals(title)').order('paid_at', { ascending: false })
       : empty,
@@ -50,7 +50,7 @@ export default async function OverviewPage() {
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
-      : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, prospect:prospects(company_name)').order('contacted_at', { ascending: false }).limit(8),
+      : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, lead_name').order('contacted_at', { ascending: false }).limit(8),
     // Single source of truth: completed project value - expenses (see migration 0023).
     supabase.from('business_balance' as never).select('balance').maybeSingle()
   ]);
@@ -108,7 +108,7 @@ export default async function OverviewPage() {
     ...openTasks.filter((t) => t.due_at && t.due_at <= horizon).map((t) => ({ key: 't' + t.id, when: t.due_at!, title: t.title, kind: 'Task', href: '/tasks' })),
     ...activeProjects.filter((p) => p.due_date && p.due_date <= horizon.slice(0, 10)).map((p) => ({ key: 'p' + p.id, when: p.due_date!, title: p.project_name, kind: 'Project', href: '/projects' })),
     ...activeDeals.filter((d) => d.expected_close_date && d.expected_close_date <= horizon.slice(0, 10)).map((d) => ({ key: 'd' + d.id, when: d.expected_close_date!, title: d.title, kind: 'Deal close', href: `/deals/${d.id}` })),
-    ...prospects.filter((p) => p.next_follow_up_at && p.next_follow_up_at <= horizon && !['converted', 'disqualified'].includes(p.status)).map((p) => ({ key: 'f' + p.id, when: p.next_follow_up_at!, title: p.company_name, kind: 'Follow-up', href: `/prospects/${p.id}` }))
+    ...prospects.filter((p) => p.next_follow_up_at && p.next_follow_up_at <= horizon && !['converted', 'not_interested'].includes(p.status)).map((p) => ({ key: 'f' + p.id, when: p.next_follow_up_at!, title: p.company_name, kind: 'Follow-up', href: "/outreach" }))
   ].sort((a, b) => a.when.localeCompare(b.when)).slice(0, 8);
 
   const overdueTasks = openTasks.filter((t) => t.due_at && t.due_at < nowIso);
@@ -148,7 +148,7 @@ export default async function OverviewPage() {
     activityTitle: isFounder ? 'Recent business activity' : 'Your latest outreach',
     activity: activity.map((a) => isFounder
       ? { id: String(a.id), title: `${String(a.action).replace(/_/g, ' ')} · ${label(String(a.entity_type))}`, meta: `${one(a.actor as { full_name: string } | { full_name: string }[] | null)?.full_name ?? 'System'} · ${formatDate(String(a.created_at))}` }
-      : { id: String(a.id), title: `${one(a.prospect as { company_name: string } | { company_name: string }[] | null)?.company_name ?? 'Prospect'} · ${label(String(a.channel))}`, meta: `${label(String(a.outcome ?? 'no_response'))} · ${formatDate(String(a.contacted_at))}` }),
+      : { id: String(a.id), title: `${String(a.lead_name ?? 'Lead')} · ${label(String(a.channel))}`, meta: `${label(String(a.outcome ?? 'no_response'))} · ${formatDate(String(a.contacted_at))}` }),
     deadlines: deadlines.map((x) => ({ ...x, late: x.when < (x.when.length > 10 ? nowIso : today) }))
   };
 

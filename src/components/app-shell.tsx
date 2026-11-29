@@ -47,7 +47,6 @@ const NAV: NavGroup[] = [
   {
     title: 'Sales',
     items: [
-      { href: '/prospects', label: 'Prospects', icon: Users },
       { href: '/outreach', label: 'Outreach', icon: Send },
       { href: '/deals', label: 'Deals', icon: Handshake },
       { href: '/rejections', label: 'Rejections', icon: XCircle }
@@ -291,8 +290,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
 }
 
 const QUICK_CREATE: { label: string; href: string; roles?: Role[] }[] = [
-  { label: 'New prospect', href: '/prospects' },
-  { label: 'Log outreach', href: '/outreach' },
+  { label: 'Add lead', href: '/outreach' },
   { label: 'New task', href: '/tasks' },
   { label: 'New note', href: '/notes' },
   { label: 'Record expense', href: '/expenses', roles: ['founder', 'admin'] },

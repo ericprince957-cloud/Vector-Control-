@@ -1,4 +1,4 @@
-export const PROSPECT_STATUSES = ['new','contacted','responded','interested','qualified','converted','disqualified','on_hold'] as const;
+export const LEAD_STATUSES = ['new','contacted','responded','interested','converted','not_interested','on_hold'] as const;
 export const OUTREACH_CHANNELS = ['whatsapp','telegram','email','linkedin','phone','in_person','other'] as const;
 export const OUTREACH_DIRECTIONS = ['outbound','inbound'] as const;
 export const OUTREACH_OUTCOMES = ['no_response','interested','requested_info','meeting_scheduled','proposal_requested','not_interested','follow_up_required','referred'] as const;

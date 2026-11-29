@@ -1,4 +1,4 @@
-/** Builds safe, pre-filled contact links for a prospect. */
+/** Builds safe, pre-filled contact links for a lead or client. */
 
 export type ContactInput = {
   contact_name?: string | null;

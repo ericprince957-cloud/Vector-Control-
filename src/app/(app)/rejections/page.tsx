@@ -13,7 +13,7 @@ import { saveRejection } from '@/actions/rejections';
 import { label } from '@/lib/constants';
 import { PAGE_SIZE, pageParam, rangeFor, dateParam, one } from '@/lib/ui-helpers';
 
-export const metadata: Metadata = { title: 'Rejections', description: 'Why prospects and deals were lost.' };
+export const metadata: Metadata = { title: 'Rejections', description: 'Why leads and deals were lost.' };
 export const dynamic = 'force-dynamic';
 
 type Rel<T> = T | T[] | null;
@@ -30,16 +30,15 @@ export default async function RejectionsPage({ searchParams }: { searchParams: P
 
   let query = supabase
     .from('rejections')
-    .select('id, category, reason, rejected_at, prospect_id, deal_id, prospect:prospects(company_name), deal:deals(title)', { count: 'exact' })
+    .select('id, category, reason, rejected_at, company_name, contact_name, deal_id, deal:deals(title)', { count: 'exact' })
     .order('rejected_at', { ascending: false });
   if (sp.category) query = query.eq('category', sp.category);
   if (dFrom) query = query.gte('rejected_at', dFrom);
   if (dTo) query = query.lte('rejected_at', dTo + 'T23:59:59');
 
-  const [{ data: rows, count, error }, { data: cats }, { data: prospects }, { data: deals }] = await Promise.all([
+  const [{ data: rows, count, error }, { data: cats }, { data: deals }] = await Promise.all([
     query.range(from, to),
     supabase.from('rejections').select('category'),
-    supabase.from('prospects').select('id, company_name').order('company_name'),
     supabase.from('deals').select('id, title').order('created_at', { ascending: false })
   ]);
 
@@ -51,10 +50,9 @@ export default async function RejectionsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Rejections" description="Record why prospects or deals were lost so patterns become visible.">
+      <PageHeader title="Rejections" description="Record why leads or deals were lost so patterns become visible.">
         <RejectionDialog
           action={saveRejection}
-          prospects={(prospects ?? []).map((p) => ({ id: p.id, name: p.company_name }))}
           deals={(deals ?? []).map((d) => ({ id: d.id, name: d.title }))}
         />
       </PageHeader>
@@ -84,16 +82,15 @@ export default async function RejectionsPage({ searchParams }: { searchParams: P
           ) : (
             <>
               <Table minWidth={640}>
-                <thead><tr><TH>Date</TH><TH>Prospect / deal</TH><TH>Reason</TH><TH>Notes</TH></tr></thead>
+                <thead><tr><TH>Date</TH><TH>Lead / deal</TH><TH>Reason</TH><TH>Notes</TH></tr></thead>
                 <tbody>
                   {list.map((r) => {
-                    const p = one(r.prospect as Rel<{ company_name: string }>);
                     const d = one(r.deal as Rel<{ title: string }>);
                     return (
                       <tr key={r.id} className="align-top hover:bg-surface-2/60">
                         <TD className="whitespace-nowrap text-xs">{formatDate(r.rejected_at)}</TD>
                         <TD>
-                          {r.prospect_id ? <Link href={`/prospects/${r.prospect_id}`} className="hover:text-gold">{p?.company_name}</Link> : '—'}
+                          <span>{r.company_name || '—'}</span>
                           {r.deal_id ? <p className="text-xs text-muted"><Link href={`/deals/${r.deal_id}`} className="hover:text-gold">{d?.title}</Link></p> : null}
                         </TD>
                         <TD><Badge tone="red">{label(r.category)}</Badge></TD>

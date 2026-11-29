@@ -20,15 +20,11 @@ export async function saveDeal(formData: FormData) {
       throw new Error('Sales staff can only create draft deals. The founder approves proposals and pricing.');
     }
 
-    let assignedTo = profile.role === 'staff' ? profile.id : blankToNull(data.assigned_to);
-    if (!assignedTo) {
-      const { data: prospect } = await supabase.from('prospects').select('assigned_to').eq('id', data.prospect_id).maybeSingle();
-      assignedTo = prospect?.assigned_to ?? null;
-    }
+    const assignedTo = profile.role === 'staff' ? profile.id : blankToNull(data.assigned_to);
 
     const values: TablesUpdate<'deals'> = {
       title: data.title,
-      prospect_id: data.prospect_id,
+      live_client_id: data.live_client_id,
       description: data.description ?? '',
       deal_value: profile.role === 'staff' && !id ? 0 : data.deal_value,
       currency: data.currency,

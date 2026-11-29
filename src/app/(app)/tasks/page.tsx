@@ -31,7 +31,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
   let query = supabase
     .from('tasks')
-    .select('*, assignee:profiles!tasks_assigned_to_fkey(full_name), prospect:prospects(company_name), project:projects(project_name)', { count: 'exact' })
+    .select('*, assignee:profiles!tasks_assigned_to_fkey(full_name), prospect:live_clients(company_name:client_name), project:projects(project_name)', { count: 'exact' })
     .order('due_at', { ascending: true, nullsFirst: false });
   if ((TASK_STATUSES as readonly string[]).includes(sp.status ?? '')) query = query.eq('status', sp.status!);
   if ((TASK_PRIORITIES as readonly string[]).includes(sp.priority ?? '')) query = query.eq('priority', sp.priority!);
@@ -39,16 +39,16 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   if (sp.overdue === '1') query = query.lt('due_at', nowIso).in('status', ['todo', 'in_progress']);
   if (q) query = query.ilike('title', `%${q}%`);
 
-  const [{ data: tasks, count, error }, { data: staffList }, { data: prospects }, { data: projects }, { data: open }] = await Promise.all([
+  const [{ data: tasks, count, error }, { data: staffList }, { data: liveClientRows }, { data: projects }, { data: open }] = await Promise.all([
     query.range(from, to),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
-    supabase.from('prospects').select('id, company_name').order('company_name'),
+    supabase.from('live_clients').select('id, client_name').eq('is_active', true).order('client_name'),
     supabase.from('projects').select('id, project_name').order('created_at', { ascending: false }),
     supabase.from('tasks').select('status, due_at, assigned_to')
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
-  const prospectOptions = (prospects ?? []).map((p) => ({ id: p.id, name: p.company_name }));
+  const clientOptions = (liveClientRows ?? []).map((c) => ({ id: c.id, name: c.client_name }));
   const projectOptions = (projects ?? []).map((p) => ({ id: p.id, name: p.project_name }));
   const rows = tasks ?? [];
   const all = open ?? [];
@@ -60,7 +60,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title="Tasks" description="Follow-ups, deliverables and internal work.">
-        <TaskDialog action={saveTask} staff={staff} prospects={prospectOptions} projects={projectOptions} />
+        <TaskDialog action={saveTask} staff={staff} clients={clientOptions} projects={projectOptions} />
       </PageHeader>
 
       <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -100,7 +100,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                     <tr key={t.id} className="hover:bg-surface-2/60">
                       <TD><p className={t.status === 'done' ? 'text-muted line-through' : ''}>{t.title}</p></TD>
                       <TD className="text-xs text-muted">
-                        {t.prospect_id && prospect ? <Link href={`/prospects/${t.prospect_id}`} className="hover:text-gold">{prospect.company_name}</Link> : null}
+                        {t.live_client_id && prospect ? <Link href="/live-clients" className="hover:text-gold">{prospect.company_name}</Link> : null}
                         {t.project_id && project ? <Link href={`/projects/${t.project_id}`} className="hover:text-gold">{project.project_name}</Link> : null}
                         {!prospect && !project ? '—' : null}
                       </TD>
@@ -117,7 +117,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                         </ActionForm>
                         <span className="sr-only"><Badge tone={taskTone[t.status]}>{t.status}</Badge></span>
                       </TD>
-                      <TD><TaskDialog action={saveTask} staff={staff} prospects={prospectOptions} projects={projectOptions} task={t} /></TD>
+                      <TD><TaskDialog action={saveTask} staff={staff} clients={clientOptions} projects={projectOptions} task={t} /></TD>
                     </tr>
                   );
                 })}

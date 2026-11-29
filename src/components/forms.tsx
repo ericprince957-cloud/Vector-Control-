@@ -3,7 +3,7 @@
 import { FormDialog } from './form-dialog';
 import { Field, Input, Select, Textarea } from './ui';
 import {
-  PROSPECT_STATUSES, OUTREACH_CHANNELS, OUTREACH_DIRECTIONS, OUTREACH_OUTCOMES,
+  LEAD_STATUSES, OUTREACH_CHANNELS, OUTREACH_OUTCOMES,
   DEAL_STATUSES, PROJECT_STATUSES, REJECTION_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES, label
 } from '@/lib/constants';
 import type { ActionState } from '@/lib/validators';
@@ -31,68 +31,45 @@ const SAFE_PROJECT_STATUSES = PROJECT_STATUSES.filter((s) => s !== 'under_review
 const PROJECT_STATUS_CHOICES = [...SAFE_PROJECT_STATUSES.slice(0, 2), 'review', ...SAFE_PROJECT_STATUSES.slice(2)];
 const SAFE_REJECTION_CATEGORIES = REJECTION_CATEGORIES.filter((c) => c !== 'postponed');
 
-/* ───────────────────────────── Prospects ───────────────────────────── */
+/* ───────────────────────────── Outreach leads ───────────────────────────── */
 
-type ProspectRow = {
-  id: string; company_name: string; contact_name: string | null; industry: string | null; phone: string | null;
-  email: string | null; whatsapp_link?: string | null; email_link?: string | null; telegram_link?: string | null; prefilled_message?: string | null; website_url: string | null; location: string | null; source: string | null;
-  estimated_value: number | string; status: string; notes: string | null; next_follow_up_at: string | null; assigned_to: string | null;
+export type LeadRow = {
+  id: string; lead_name: string; contact_name: string; phone: string; email: string; whatsapp_link: string; email_link: string;
+  telegram_link: string; prefilled_message: string; source: string; channel: string; subject: string | null; message_summary: string | null;
+  outcome: string | null; lead_status: string; next_follow_up_at: string | null;
 };
 
-export function ProspectDialog({ action, staff, prospect, canAssign = true }: { action: Action; staff: Opt[]; prospect?: ProspectRow; canAssign?: boolean }) {
-  const edit = Boolean(prospect);
+/** Add or edit a lead: a person/business you message. They become a Live client only when converted. */
+export function LeadDialog({ action, lead }: { action: Action; lead?: LeadRow }) {
+  const edit = Boolean(lead);
   return (
     <FormDialog
-      title={edit ? 'Edit prospect' : 'Add prospect'}
-      description={edit ? prospect?.company_name : 'Record a new business in the CRM.'}
-      triggerLabel={edit ? 'Edit' : 'Add prospect'}
+      title={edit ? 'Edit lead' : 'Add lead'}
+      description={edit ? lead?.lead_name : 'Someone you will message. No price is recorded here.'}
+      triggerLabel={edit ? 'Edit' : 'Add lead'}
       triggerVariant={edit ? 'ghost' : 'primary'}
+      triggerSize={edit ? 'sm' : 'md'}
       icon={edit ? 'edit' : 'plus'}
       action={action}
-      submitLabel={edit ? 'Save changes' : 'Add prospect'}
+      submitLabel={edit ? 'Save changes' : 'Add lead'}
     >
-      {prospect ? <input type="hidden" name="id" value={prospect.id} /> : null}
-      <input type="hidden" name="currency" value="NGN" />
+      {lead ? <input type="hidden" name="id" value={lead.id} /> : null}
+      {lead ? <input type="hidden" name="email_link" value={lead.email_link} /> : null}
+      {lead ? <input type="hidden" name="subject" value={lead.subject ?? ''} /> : null}
       <div className={grid}>
-        <Field label="Company name *"><Input name="company_name" required defaultValue={prospect?.company_name} /></Field>
-        <Field label="Contact person"><Input name="contact_name" defaultValue={prospect?.contact_name ?? ''} /></Field>
-        <Field label="Industry"><Input name="industry" defaultValue={prospect?.industry ?? ''} /></Field>
-        <Field label="Source"><Input name="source" defaultValue={prospect?.source ?? ''} placeholder="referral, whatsapp, x, cold outreach…" /></Field>
-        <Field label="Phone"><Input name="phone" type="tel" defaultValue={prospect?.phone ?? ''} /></Field>
-        <Field label="Email"><Input name="email" type="email" defaultValue={prospect?.email ?? ''} /></Field>
-        <Field label="WhatsApp Link"><Input name="whatsapp_link" defaultValue={prospect?.whatsapp_link ?? ''} placeholder="https://wa.me/234..." /></Field>
-        <Field label="Email Link"><Input name="email_link" defaultValue={prospect?.email_link ?? ''} placeholder="mailto:contact@example.com" /></Field>
-        <Field label="Telegram Link"><Input name="telegram_link" defaultValue={prospect?.telegram_link ?? ''} placeholder="https://t.me/username" /></Field>
-        <Field label="Prefilled Message" className="sm:col-span-2"><Textarea name="prefilled_message" defaultValue={prospect?.prefilled_message ?? ''} placeholder="Hi {contact_name}, I came across {company_name}..." /></Field>
-        <Field label="Website"><Input name="website_url" defaultValue={prospect?.website_url ?? ''} /></Field>
-        <Field label="Location"><Input name="location" defaultValue={prospect?.location ?? ''} /></Field>
-        <Field label="Status"><Select name="status" defaultValue={prospect?.status ?? 'new'}>{opts(PROSPECT_STATUSES.filter((s) => s !== 'converted' || prospect?.status === 'converted'))}</Select></Field>
-        {canAssign ? (
-          <Field label="Assigned to"><Select name="assigned_to" defaultValue={prospect?.assigned_to ?? ''}><option value="">Unassigned</option>{people(staff)}</Select></Field>
-        ) : null}
-        <Field label="Next follow-up"><Input name="next_follow_up_at" type="date" defaultValue={day(prospect?.next_follow_up_at)} /></Field>
-        <Field label="Notes" className="sm:col-span-2"><Textarea name="notes" defaultValue={prospect?.notes ?? ''} /></Field>
-      </div>
-    </FormDialog>
-  );
-}
-
-/* ───────────────────────────── Outreach ───────────────────────────── */
-
-export function OutreachDialog({ action, prospects, defaultProspectId }: { action: Action; prospects: Opt[]; defaultProspectId?: string }) {
-  return (
-    <FormDialog title="Record outreach" description="Log who you contacted, how, and what happened." triggerLabel="Record outreach" action={action} submitLabel="Record outreach">
-      <div className={grid}>
-        <Field label="Prospect *">
-          <Select name="prospect_id" required defaultValue={defaultProspectId ?? ''}><option value="">Select a prospect</option>{people(prospects)}</Select>
-        </Field>
-        <Field label="Channel"><Select name="channel" defaultValue="whatsapp">{opts(OUTREACH_CHANNELS)}</Select></Field>
-        <Field label="Direction"><Select name="direction" defaultValue="outbound">{opts(OUTREACH_DIRECTIONS)}</Select></Field>
-        <Field label="Date & time"><Input name="contacted_at" type="datetime-local" /></Field>
-        <Field label="Outcome / response"><Select name="outcome" defaultValue="no_response">{opts(OUTREACH_OUTCOMES)}</Select></Field>
-        <Field label="Next follow-up"><Input name="next_follow_up_at" type="date" /></Field>
-        <Field label="Subject" className="sm:col-span-2"><Input name="subject" /></Field>
-        <Field label="What was said / how they responded" className="sm:col-span-2"><Textarea name="message_summary" /></Field>
+        <Field label="Business or person *"><Input name="lead_name" required defaultValue={lead?.lead_name} /></Field>
+        <Field label="Contact person"><Input name="contact_name" defaultValue={lead?.contact_name ?? ''} /></Field>
+        <Field label="Phone / WhatsApp number"><Input name="phone" type="tel" defaultValue={lead?.phone ?? ''} placeholder="0803…" /></Field>
+        <Field label="Email"><Input name="email" type="email" defaultValue={lead?.email ?? ''} /></Field>
+        <Field label="WhatsApp link (optional)"><Input name="whatsapp_link" defaultValue={lead?.whatsapp_link ?? ''} placeholder="https://wa.me/234..." /></Field>
+        <Field label="Telegram (optional)"><Input name="telegram_link" defaultValue={lead?.telegram_link ?? ''} placeholder="https://t.me/username" /></Field>
+        <Field label="Main channel"><Select name="channel" defaultValue={lead?.channel ?? 'whatsapp'}>{opts(OUTREACH_CHANNELS)}</Select></Field>
+        <Field label="Source"><Input name="source" defaultValue={lead?.source ?? ''} placeholder="referral, x, cold outreach…" /></Field>
+        <Field label="Status"><Select name="lead_status" defaultValue={lead?.lead_status ?? 'new'}>{opts(LEAD_STATUSES.filter((st) => st !== 'converted'))}</Select></Field>
+        <Field label="Last response"><Select name="outcome" defaultValue={lead?.outcome ?? 'no_response'}>{opts(OUTREACH_OUTCOMES)}</Select></Field>
+        <Field label="Next follow-up"><Input name="next_follow_up_at" type="date" defaultValue={day(lead?.next_follow_up_at)} /></Field>
+        <Field label="Message to send" className="sm:col-span-2"><Textarea name="prefilled_message" defaultValue={lead?.prefilled_message ?? ''} placeholder="Hi {contact_name}, I came across {company_name}..." /></Field>
+        <Field label="Notes" className="sm:col-span-2"><Textarea name="message_summary" defaultValue={lead?.message_summary ?? ''} placeholder="What was said, how they responded…" /></Field>
       </div>
     </FormDialog>
   );
@@ -100,9 +77,9 @@ export function OutreachDialog({ action, prospects, defaultProspectId }: { actio
 
 /* ───────────────────────────── Deals ───────────────────────────── */
 
-type DealRow = { id: string; title: string; prospect_id: string | null; description: string | null; deal_value: number | string; expected_close_date: string | null; assigned_to: string | null; status: string };
+type DealRow = { id: string; title: string; live_client_id: string | null; description: string | null; deal_value: number | string; expected_close_date: string | null; assigned_to: string | null; status: string };
 
-export function DealDialog({ action, prospects, staff, isFounder, deal }: { action: Action; prospects: Opt[]; staff: Opt[]; isFounder: boolean; deal?: DealRow }) {
+export function DealDialog({ action, clients, staff, isFounder, deal }: { action: Action; clients: Opt[]; staff: Opt[]; isFounder: boolean; deal?: DealRow }) {
   const edit = Boolean(deal);
   return (
     <FormDialog
@@ -120,8 +97,8 @@ export function DealDialog({ action, prospects, staff, isFounder, deal }: { acti
       {!isFounder ? <input type="hidden" name="status" value={deal?.status ?? 'draft'} /> : null}
       <div className={grid}>
         <Field label="Deal title *"><Input name="title" required defaultValue={deal?.title} /></Field>
-        <Field label="Prospect *">
-          <Select name="prospect_id" required defaultValue={deal?.prospect_id ?? ''}><option value="">Select a prospect</option>{people(prospects)}</Select>
+        <Field label="Live client *">
+          <Select name="live_client_id" required defaultValue={deal?.live_client_id ?? ''}><option value="">Select a live client</option>{people(clients)}</Select>
         </Field>
         <Field label={isFounder ? 'Deal value (₦)' : 'Proposed value (₦)'} hint={isFounder ? undefined : 'Final pricing is approved by the founder.'}>
           <Input name="deal_value" type="number" min="0" step="0.01" defaultValue={deal ? String(deal.deal_value) : '0'} />
@@ -226,19 +203,18 @@ export function ExpenseDialog({ action, categories, expense }: { action: Action;
 
 /* ───────────────────────────── Rejections ───────────────────────────── */
 
-export function RejectionDialog({ action, prospects, deals }: { action: Action; prospects: Opt[]; deals: Opt[] }) {
+export function RejectionDialog({ action, deals }: { action: Action; deals: Opt[] }) {
   return (
     <FormDialog
       title="Record rejection"
-      description="Linking a prospect marks it disqualified. History is never deleted."
+      description="Keep a record of who said no and why. History is never deleted."
       triggerLabel="Record rejection"
       action={action}
       submitLabel="Record rejection"
     >
       <input type="hidden" name="currency" value="NGN" />
       <div className={grid}>
-        <Field label="Existing prospect"><Select name="prospect_id" defaultValue=""><option value="">New company (enter below)</option>{people(prospects)}</Select></Field>
-        <Field label="Company name (if no prospect)"><Input name="company_name" /></Field>
+        <Field label="Company name *"><Input name="company_name" required /></Field>
         <Field label="Contact name"><Input name="contact_name" /></Field>
         <Field label="Related deal"><Select name="deal_id" defaultValue=""><option value="">None</option>{people(deals)}</Select></Field>
         <Field label="Reason category"><Select name="category" defaultValue="not_interested">{opts(SAFE_REJECTION_CATEGORIES)}</Select></Field>
@@ -254,10 +230,10 @@ export function RejectionDialog({ action, prospects, deals }: { action: Action; 
 
 /* ───────────────────────────── Tasks ───────────────────────────── */
 
-type TaskRow = { id: string; title: string; description: string | null; status: string; priority: string; due_at: string | null; assigned_to: string | null; prospect_id: string | null; project_id: string | null; deal_id: string | null };
+type TaskRow = { id: string; title: string; description: string | null; status: string; priority: string; due_at: string | null; assigned_to: string | null; live_client_id: string | null; project_id: string | null; deal_id: string | null };
 
-export function TaskDialog({ action, staff, prospects, projects, task, defaultProspectId, defaultProjectId }: {
-  action: Action; staff: Opt[]; prospects: Opt[]; projects: Opt[]; task?: TaskRow; defaultProspectId?: string; defaultProjectId?: string;
+export function TaskDialog({ action, staff, clients, projects, task, defaultClientId, defaultProjectId }: {
+  action: Action; staff: Opt[]; clients: Opt[]; projects: Opt[]; task?: TaskRow; defaultClientId?: string; defaultProjectId?: string;
 }) {
   const edit = Boolean(task);
   return (
@@ -278,7 +254,7 @@ export function TaskDialog({ action, staff, prospects, projects, task, defaultPr
         <Field label="Due (date & time)"><Input name="due_at" type="datetime-local" defaultValue={dateTimeLocal(task?.due_at)} /></Field>
         <Field label="Priority"><Select name="priority" defaultValue={task?.priority ?? 'medium'}>{opts(TASK_PRIORITIES)}</Select></Field>
         <Field label="Status"><Select name="status" defaultValue={task?.status ?? 'todo'}>{opts(TASK_STATUSES)}</Select></Field>
-        <Field label="Related prospect"><Select name="prospect_id" defaultValue={task?.prospect_id ?? defaultProspectId ?? ''}><option value="">None</option>{people(prospects)}</Select></Field>
+        <Field label="Related live client"><Select name="live_client_id" defaultValue={task?.live_client_id ?? defaultClientId ?? ''}><option value="">None</option>{people(clients)}</Select></Field>
         <Field label="Related project"><Select name="project_id" defaultValue={task?.project_id ?? defaultProjectId ?? ''}><option value="">None</option>{people(projects)}</Select></Field>
         <Field label="Description" className="sm:col-span-2"><Textarea name="description" defaultValue={task?.description ?? ''} /></Field>
       </div>

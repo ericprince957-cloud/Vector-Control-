@@ -94,7 +94,8 @@ export async function assignRecord(formData: FormData) {
     const recordType = String(formData.get('record_type'));
     const recordId = String(formData.get('record_id'));
     const staffId = blankToNull(formData.get('staff_id'));
-    const table = recordType === 'deal' ? 'deals' : recordType === 'project' ? 'projects' : 'prospects';
+    if (recordType !== 'deal' && recordType !== 'project') throw new Error('This record type cannot be assigned.');
+    const table = recordType === 'deal' ? 'deals' : 'projects';
     const { error } = await supabase.from(table).update({ assigned_to: staffId }).eq('id', recordId);
     if (error) throw error;
     revalidatePath('/staff');
@@ -124,7 +125,7 @@ export async function deleteStaffMember(formData: FormData) {
     if (member.role === 'founder') throw new Error('Founder accounts are protected and cannot be deleted');
 
     // Clear ownership assignments first so existing business records remain intact.
-    for (const table of ['tasks', 'deals', 'projects', 'prospects'] as const) {
+    for (const table of ['tasks', 'deals', 'projects'] as const) {
       const { error } = await admin.from(table).update({ assigned_to: null }).eq('assigned_to', id);
       if (error) throw new Error('Could not safely remove staff assignments: ' + error.message);
     }

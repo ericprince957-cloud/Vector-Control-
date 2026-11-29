@@ -169,7 +169,7 @@ export async function startProjectFromDeal(formData: FormData) {
     const supabase = await createClient();
     const { data: deal, error: dealError } = await supabase
       .from('deals')
-      .select('id, title, deal_value, currency, prospect_id, assigned_to, created_by, status, description, prospect:prospects(company_name)')
+      .select('id, title, deal_value, currency, live_client_id, assigned_to, created_by, status, description, client:live_clients(id, client_name)')
       .eq('id', dealId)
       .maybeSingle();
     if (dealError) throw dealError;
@@ -184,15 +184,10 @@ export async function startProjectFromDeal(formData: FormData) {
       return 'A project already exists for this deal.';
     }
 
-    const related = Array.isArray(deal.prospect) ? deal.prospect[0] : deal.prospect;
-    const clientName = related?.company_name || deal.title;
-    const { data: liveClients, error: liveClientsError } = await supabase.from('live_clients').select('id, client_name').eq('is_active', true);
-    if (liveClientsError) throw liveClientsError;
-    const liveClient = (liveClients ?? []).find((client) => client.client_name.trim().toLowerCase() === clientName.trim().toLowerCase());
-    if (!liveClient) throw new Error('Add this client to Live clients before starting its project.');
+    const liveClient = Array.isArray(deal.client) ? deal.client[0] : deal.client;
+    if (!liveClient) throw new Error('This deal is not linked to a live client. Edit the deal and choose one first.');
     const { data: created, error: createError } = await supabase.from('projects').insert({
       deal_id: deal.id,
-      prospect_id: deal.prospect_id,
       client_name: liveClient.client_name,
       live_client_id: liveClient.id,
       project_name: deal.title,

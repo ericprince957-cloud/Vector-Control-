@@ -4,7 +4,7 @@ import { formatNGN, formatDate } from '@/lib/utils';
 import { Card, CardHeader, StatCard, EmptyState, Badge, ErrorState } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { label } from '@/lib/constants';
-import { prospectTone } from '@/lib/ui-helpers';
+import { leadTone } from '@/lib/ui-helpers';
 
 type Profile = { id: string; full_name: string | null; email: string };
 
@@ -20,7 +20,7 @@ export async function StaffHome({ profile }: { profile: Profile }) {
 
   const [tasksRes, prospectsRes, commRes, chatRes, notesRes] = await Promise.all([
     supabase.from('tasks').select('id, title, status, priority, due_at').eq('assigned_to', profile.id).in('status', ['todo', 'in_progress']).order('due_at', { ascending: true, nullsFirst: false }).limit(50),
-    supabase.from('prospects').select('id, company_name, status, next_follow_up_at, created_at').not('status', 'in', '(converted,disqualified)').order('created_at', { ascending: false }).limit(100),
+    supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').not('lead_status', 'in', '(converted,not_interested)').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_entries').select('commission_amount, status').eq('staff_id', profile.id),
     supabase.from('chat_messages').select('id, body, sender_name, created_at').order('created_at', { ascending: false }).limit(3),
     supabase.from('notes').select('id, title, body').eq('owner_id', profile.id).eq('pinned', true).order('updated_at', { ascending: false }).limit(3)
@@ -42,16 +42,16 @@ export async function StaffHome({ profile }: { profile: Profile }) {
       <PageHeader
         eyebrow="Staff · My day"
         title={`${greeting()}, ${profile.full_name?.split(' ')[0] ?? 'there'}`}
-        description="Your tasks, follow-ups and prospects to contact — in order of what to do first."
+        description="Your tasks, follow-ups and leads to message — in order of what to do first."
       >
-        <Link href="/prospects" className="inline-flex min-h-9 items-center rounded-[6px] bg-gold px-3 text-xs font-semibold text-on-gold hover:bg-gold-light">Open prospects</Link>
+        <Link href="/outreach" className="inline-flex min-h-9 items-center rounded-[6px] bg-gold px-3 text-xs font-semibold text-on-gold hover:bg-gold-light">Open outreach</Link>
       </PageHeader>
 
       {err ? <div className="mb-5"><ErrorState title="Some items could not be loaded" message={err.message} /></div> : null}
 
       <section aria-label="My numbers" className="vc-enter mb-5 flex flex-wrap gap-3">
         <StatCard label="My open tasks" value={tasks.length} tone={overdue.length ? 'red' : undefined} hint={overdue.length ? `${overdue.length} overdue` : 'All on track'} href="/tasks" />
-        <StatCard label="To message" value={toMessage.length} tone={toMessage.length ? 'gold' : undefined} hint="New prospects, not yet contacted" href="/prospects" />
+        <StatCard label="To message" value={toMessage.length} tone={toMessage.length ? 'gold' : undefined} hint="New leads, not yet contacted" href="/outreach" />
         <StatCard label="Follow-ups due" value={followUps.length} tone={followUps.length ? 'red' : undefined} />
         <StatCard label="Commission earned" value={formatNGN(sum('approved') + sum('paid'))} hint={`${formatNGN(sum('pending'))} awaiting approval`} href="/commissions" />
       </section>
@@ -59,7 +59,7 @@ export async function StaffHome({ profile }: { profile: Profile }) {
       <div className="vc-enter mb-5 flex flex-wrap gap-4">
         <Card className="min-w-0 flex-[1_1_320px] overflow-hidden">
           <CardHeader title="My tasks" subtitle="Soonest due first" action={<Link href="/tasks" className="text-xs text-gold hover:text-gold-light">All tasks</Link>} />
-          {tasks.length === 0 ? <EmptyState title="No open tasks" hint="You're clear. Check prospects to contact." /> : (
+          {tasks.length === 0 ? <EmptyState title="No open tasks" hint="You're clear. Check outreach for leads to message." /> : (
             <ul>
               {tasks.slice(0, 7).map((t) => {
                 const late = t.due_at && t.due_at < nowIso;
@@ -78,17 +78,17 @@ export async function StaffHome({ profile }: { profile: Profile }) {
         </Card>
 
         <Card className="min-w-0 flex-[1_1_320px] overflow-hidden">
-          <CardHeader title="Prospects to message" subtitle="Open one, then use the WhatsApp / email buttons" action={<Link href="/prospects?status=new" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
+          <CardHeader title="Leads to message" subtitle="Open one, then use the WhatsApp / email buttons" action={<Link href="/outreach?status=not_messaged" className="text-xs text-gold hover:text-gold-light">View all</Link>} />
           {toMessage.length === 0 ? <EmptyState title="Everyone has been contacted" /> : (
             <ul>
               {toMessage.slice(0, 7).map((p) => (
                 <li key={p.id} className="border-b border-line/60 last:border-0">
-                  <Link href={`/prospects/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
+                  <Link href="/outreach" className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
                     <span className="min-w-0">
                       <span className="block truncate">{p.company_name}</span>
                       <span className="text-[11px] text-muted">Added {formatDate(p.created_at)}</span>
                     </span>
-                    <Badge tone={prospectTone[p.status]}>{label(p.status)}</Badge>
+                    <Badge tone={leadTone[p.status]}>{label(p.status)}</Badge>
                   </Link>
                 </li>
               ))}
@@ -104,7 +104,7 @@ export async function StaffHome({ profile }: { profile: Profile }) {
             <ul>
               {followUps.slice(0, 6).map((p) => (
                 <li key={p.id} className="border-b border-line/60 last:border-0">
-                  <Link href={`/prospects/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
+                  <Link href="/outreach" className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
                     <span className="truncate">{p.company_name}</span>
                     <span className="shrink-0 text-xs text-danger">{formatDate(p.next_follow_up_at)}</span>
                   </Link>

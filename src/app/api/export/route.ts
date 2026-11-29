@@ -13,10 +13,10 @@ export async function GET(request: Request) {
   let rows: Record<string, unknown>[] = [];
   let filename = 'export.csv';
 
-  if (type === 'prospects') {
-    const { data } = await supabase.from('prospects').select('*').order('created_at');
+  if (type === 'outreach') {
+    const { data } = await supabase.from('outreach_activities').select('*').order('created_at');
     rows = data ?? [];
-    filename = 'prospects.csv';
+    filename = 'outreach-leads.csv';
   } else if (type === 'payments') {
     const { data } = await supabase.from('payments').select('*').order('paid_at');
     rows = data ?? [];

@@ -24,7 +24,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const [paymentsRes, expensesRes, prospectsRes, dealsRes, projectsRes, outreachRes, staffRes, commRes] = await Promise.all([
     supabase.from('payments').select('amount, status, transaction_type, paid_at'),
     supabase.from('expenses').select('amount, expense_date'),
-    supabase.from('prospects').select('status, assigned_to, created_at'),
+    supabase.from('outreach_activities').select('status:lead_status, assigned_to:created_by, created_at'),
     supabase.from('deals').select('status, deal_value, assigned_to, created_at'),
     supabase.from('projects').select('status, due_date'),
     supabase.from('outreach_activities').select('created_by, contacted_at'),
@@ -105,7 +105,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <StatCard label="Revenue" value={formatNGN(revenue)} tone="green" hint="Successful, net of refunds" />
         <StatCard label="Expenses" value={formatNGN(spend)} tone="red" />
         <StatCard label="Net result" value={formatNGN(revenue - spend)} tone="gold" />
-        <StatCard label="Prospect conversion" value={`${conversion.toFixed(1)}%`} hint={`${converted} of ${prospects.length}`} />
+        <StatCard label="Lead conversion" value={`${conversion.toFixed(1)}%`} hint={`${converted} of ${prospects.length}`} />
         <StatCard label="Deal win rate" value={`${winRate.toFixed(1)}%`} hint={`${won.length} won · ${lost.length} lost`} />
         <StatCard label="Outreach" value={outreach.length} />
       </section>
@@ -120,8 +120,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <div className="p-4">{hasFinance ? <ProfitLine data={monthly} /> : <EmptyState title="No financial data in this range" />}</div>
         </Card>
         <Card>
-          <CardHeader title="Prospects by status" />
-          <div className="p-4">{prospectStatus.length ? <DonutChart data={prospectStatus} /> : <EmptyState title="No prospects in this range" />}</div>
+          <CardHeader title="Leads by status" />
+          <div className="p-4">{prospectStatus.length ? <DonutChart data={prospectStatus} /> : <EmptyState title="No leads in this range" />}</div>
         </Card>
         <Card>
           <CardHeader title="Deal value by stage" />
@@ -153,7 +153,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <CardHeader title="Staff performance" />
         {!staff.length ? <EmptyState title="No staff activity in this range" /> : (
           <Table minWidth={640}>
-            <thead><tr><TH>Staff</TH><TH>Prospects</TH><TH>Outreach</TH><TH>Deals</TH><TH>Won</TH><TH>Won value</TH></tr></thead>
+            <thead><tr><TH>Staff</TH><TH>Leads</TH><TH>Outreach</TH><TH>Deals</TH><TH>Won</TH><TH>Won value</TH></tr></thead>
             <tbody>
               {staff.map((s) => (
                 <tr key={s.id}>

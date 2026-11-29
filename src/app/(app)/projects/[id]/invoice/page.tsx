@@ -18,7 +18,7 @@ export default async function ProjectInvoicePage({ params }: { params: Promise<{
   const { id } = await params;
   const supabase = await createClient();
   const { data: project } = await supabase.from('projects')
-    .select('id, project_name, client_name, description, contract_value, currency, created_at, due_date, prospect:prospects(company_name, contact_name, email, phone, location)')
+    .select('id, project_name, client_name, description, contract_value, currency, created_at, due_date, prospect:live_clients(company_name:client_name, contact_name, email, phone)')
     .eq('id', id).maybeSingle();
   if (!project) notFound();
   const { data: paymentRows } = await supabase.from('payments').select('amount, status, transaction_type').eq('project_id', id);

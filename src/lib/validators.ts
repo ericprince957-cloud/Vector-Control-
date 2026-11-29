@@ -5,41 +5,29 @@ const nullableDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable
 const nullableDateTime = z.string().min(1).optional().nullable().or(z.literal(''));
 const money = z.coerce.number().min(0).max(1_000_000_000_000);
 
-export const prospectSchema = z.object({
-  company_name: z.string().trim().min(1, 'Company name is required').max(200),
+export const outreachSchema = z.object({
+  lead_name: z.string().trim().min(1, 'Business or person name is required').max(200),
   contact_name: optionalText,
-  industry: optionalText,
   phone: optionalText,
   email: z.string().trim().email('Invalid email').optional().or(z.literal('')),
   whatsapp_link: optionalText,
   email_link: optionalText,
   telegram_link: optionalText,
   prefilled_message: optionalText,
-  website_url: optionalText,
-  location: optionalText,
   source: optionalText,
-  estimated_value: money.default(0),
-  currency: z.string().length(3).default('NGN'),
-  notes: optionalText,
-  status: z.enum(['new','contacted','responded','interested','qualified','converted','disqualified','on_hold']).default('new'),
-  next_follow_up_at: nullableDate,
-  assigned_to: z.string().uuid().optional().nullable().or(z.literal(''))
-});
-
-export const outreachSchema = z.object({
-  prospect_id: z.string().uuid('Select a prospect'),
-  channel: z.enum(['whatsapp','telegram','email','linkedin','phone','in_person','other']),
+  channel: z.enum(['whatsapp','telegram','email','linkedin','phone','in_person','other']).default('whatsapp'),
   direction: z.enum(['outbound','inbound']).default('outbound'),
   subject: optionalText,
   message_summary: optionalText,
-  outcome: z.enum(['no_response','interested','requested_info','meeting_scheduled','proposal_requested','not_interested','follow_up_required','referred']),
+  outcome: z.enum(['no_response','interested','requested_info','meeting_scheduled','proposal_requested','not_interested','follow_up_required','referred']).default('no_response'),
+  lead_status: z.enum(['new','contacted','responded','interested','not_interested','on_hold']).default('new'),
   contacted_at: nullableDateTime,
   next_follow_up_at: nullableDate
 });
 
 export const dealSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
-  prospect_id: z.string().uuid('Select a prospect'),
+  live_client_id: z.string().uuid('Select a live client'),
   description: optionalText,
   deal_value: money.default(0),
   currency: z.string().length(3).default('NGN'),
@@ -87,9 +75,8 @@ export const expenseSchema = z.object({
 });
 
 export const rejectionSchema = z.object({
-  prospect_id: z.string().uuid('Select a prospect').optional().nullable().or(z.literal('')),
   deal_id: z.string().uuid().optional().nullable().or(z.literal('')),
-  company_name: z.string().trim().min(1, 'Company name is required when no prospect is selected').max(200).optional().or(z.literal('')),
+  company_name: z.string().trim().min(1, 'Company name is required').max(200),
   contact_name: optionalText,
   category: z.enum(['too_expensive','budget_unavailable','chose_competitor','no_response','not_interested','existing_developer','postponed','trust_concerns','timing','other']),
   reason: optionalText,
@@ -99,9 +86,6 @@ export const rejectionSchema = z.object({
   follow_up_possible: z.enum(['true','false']).default('true'),
   follow_up_at: nullableDate,
   notes: optionalText
-}).refine((d) => d.prospect_id || d.company_name, {
-  message: 'Select an existing prospect or enter a company name',
-  path: ['company_name']
 });
 
 export const taskSchema = z.object({
@@ -111,7 +95,7 @@ export const taskSchema = z.object({
   priority: z.enum(['low','medium','high','urgent']).default('medium'),
   due_at: nullableDateTime,
   assigned_to: z.string().uuid().optional().nullable().or(z.literal('')),
-  prospect_id: z.string().uuid().optional().nullable().or(z.literal('')),
+  live_client_id: z.string().uuid().optional().nullable().or(z.literal('')),
   deal_id: z.string().uuid().optional().nullable().or(z.literal('')),
   project_id: z.string().uuid().optional().nullable().or(z.literal(''))
 });

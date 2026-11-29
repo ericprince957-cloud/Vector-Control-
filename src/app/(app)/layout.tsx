@@ -10,7 +10,7 @@ async function loadAlerts(role: string): Promise<ShellAlert[]> {
 
   const [tasks, followUps, projects, commissions] = await Promise.all([
     supabase.from('tasks').select('id', { count: 'exact', head: true }).in('status', ['todo', 'in_progress']).lt('due_at', nowIso),
-    supabase.from('prospects').select('id', { count: 'exact', head: true }).lte('next_follow_up_at', nowIso).not('status', 'in', '(converted,disqualified)'),
+    supabase.from('outreach_activities').select('id', { count: 'exact', head: true }).lte('next_follow_up_at', nowIso).not('lead_status', 'in', '(converted,not_interested)'),
     supabase.from('projects').select('id', { count: 'exact', head: true }).not('status', 'in', '(completed,cancelled)').lt('due_date', today),
     role === 'founder'
       ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending')
@@ -21,7 +21,7 @@ async function loadAlerts(role: string): Promise<ShellAlert[]> {
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   if (tasks.count) alerts.push({ id: 'tasks', tone: 'red', href: '/tasks', label: `${plural(tasks.count, 'task is', 'tasks are')} overdue` });
   if (projects.count) alerts.push({ id: 'projects', tone: 'red', href: '/projects', label: `${plural(projects.count, 'project is', 'projects are')} past the due date` });
-  if (followUps.count) alerts.push({ id: 'followups', tone: 'amber', href: '/prospects', label: `${plural(followUps.count, 'prospect follow-up is', 'prospect follow-ups are')} due` });
+  if (followUps.count) alerts.push({ id: 'followups', tone: 'amber', href: '/outreach', label: `${plural(followUps.count, 'lead follow-up is', 'lead follow-ups are')} due` });
   if (commissions.count) alerts.push({ id: 'commissions', tone: 'gold', href: '/commissions', label: `${plural(commissions.count, 'commission awaits', 'commissions await')} approval` });
   return alerts;
 }

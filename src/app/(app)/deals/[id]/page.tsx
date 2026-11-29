@@ -31,7 +31,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
 
   const { data: deal } = await supabase
     .from('deals')
-    .select('*, prospect:prospects(id, company_name, contact_name), assigned:profiles!deals_assigned_to_fkey(full_name)')
+    .select('*, prospect:live_clients(id, company_name:client_name, contact_name), assigned:profiles!deals_assigned_to_fkey(full_name)')
     .eq('id', id)
     .maybeSingle();
   if (!deal) notFound();
@@ -42,7 +42,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
     supabase.from('tasks').select('id, title, status, due_at').eq('deal_id', id),
     supabase.from('projects').select('id, project_name, status').eq('deal_id', id),
     supabase.from('rejections').select('id, category, reason, rejected_at').eq('deal_id', id),
-    supabase.from('prospects').select('id, company_name').order('company_name'),
+    supabase.from('live_clients').select('id, client_name').eq('is_active', true).order('client_name'),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true)
   ]);
 
@@ -52,7 +52,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
   const projects = projectsRes.data ?? [];
   const rejections = rejectionsRes.data ?? [];
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
-  const prospectOptions = (prospectsRes.data ?? []).map((p) => ({ id: p.id, name: p.company_name }));
+  const clientOptions = (prospectsRes.data ?? []).map((c) => ({ id: c.id, name: c.client_name }));
 
   const received = payments.reduce((s, p) => s + netAmount(p), 0);
   const outstanding = deal.status === 'won' ? Math.max(0, Number(deal.deal_value) - received) : 0;
@@ -65,7 +65,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
         description={prospect ? `For ${prospect.company_name}` : undefined}
       >
         <Badge tone={dealTone[deal.status]}>{label(deal.status)}</Badge>
-        <DealDialog action={saveDeal} prospects={prospectOptions} staff={staff} isFounder={isFounder} deal={deal} />
+        <DealDialog action={saveDeal} clients={clientOptions} staff={staff} isFounder={isFounder} deal={deal} />
         {isFounder ? <ActionForm action={deleteDeal} confirm={{ title: 'Permanently delete this deal?', description: 'Linked project references and payment ledger links will be detached. Financial transactions remain in the ledger. This cannot be undone.', confirmLabel: 'Delete deal' }}><input type="hidden" name="id" value={deal.id} /><Button type="submit" variant="danger">Delete</Button></ActionForm> : null}
       </PageHeader>
 
@@ -133,7 +133,7 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
           <Card>
             <CardHeader title="Details" />
             <dl className="px-4 py-1">
-              <DetailRow label="Prospect">{prospect ? <Link href={`/prospects/${prospect.id}`} className="hover:text-gold">{prospect.company_name}</Link> : '—'}</DetailRow>
+              <DetailRow label="Live client">{prospect ? <Link href="/live-clients" className="hover:text-gold">{prospect.company_name}</Link> : '—'}</DetailRow>
               <DetailRow label="Contact">{prospect?.contact_name || '—'}</DetailRow>
               <DetailRow label="Responsible">{one(deal.assigned as { full_name: string } | { full_name: string }[] | null)?.full_name ?? 'Unassigned'}</DetailRow>
               <DetailRow label="Created">{formatDate(deal.created_at)}</DetailRow>

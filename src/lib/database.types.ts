@@ -232,6 +232,7 @@ export type Database = {
           description: string | null
           expected_close_date: string | null
           id: string
+          live_client_id: string | null
           prospect_id: string | null
           status: string
           title: string
@@ -247,6 +248,7 @@ export type Database = {
           description?: string | null
           expected_close_date?: string | null
           id?: string
+          live_client_id?: string | null
           prospect_id?: string | null
           status?: string
           title: string
@@ -262,6 +264,7 @@ export type Database = {
           description?: string | null
           expected_close_date?: string | null
           id?: string
+          live_client_id?: string | null
           prospect_id?: string | null
           status?: string
           title?: string
@@ -282,6 +285,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_live_client_id_fkey"
+            columns: ["live_client_id"]
+            isOneToOne: false
+            referencedRelation: "live_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
           },
           {
             foreignKeyName: "deals_prospect_id_fkey"
@@ -347,13 +364,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      },
+      }
       live_clients: {
-        Row: { id: string; client_name: string; contact_name: string | null; phone: string | null; email: string | null; notes: string | null; is_active: boolean; created_by: string; created_at: string; updated_at: string }
-        Insert: { id?: string; client_name: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
-        Update: { id?: string; client_name?: string; contact_name?: string | null; phone?: string | null; email?: string | null; notes?: string | null; is_active?: boolean; created_by?: string; created_at?: string; updated_at?: string }
-        Relationships: [{ foreignKeyName: "live_clients_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      },
+        Row: {
+          client_name: string
+          contact_name: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_name: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_name?: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_clients_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notes: {
         Row: {
           body: string
@@ -401,42 +459,75 @@ export type Database = {
       outreach_activities: {
         Row: {
           channel: string
+          contact_name: string
           contacted_at: string
           created_at: string
           created_by: string | null
           direction: string
+          email: string
+          email_link: string
           id: string
+          lead_name: string
+          lead_status: string
+          live_client_id: string | null
           message_summary: string | null
           next_follow_up_at: string | null
           outcome: string | null
-          prospect_id: string
+          phone: string
+          prefilled_message: string
+          prospect_id: string | null
+          source: string
           subject: string | null
+          telegram_link: string
+          whatsapp_link: string
         }
         Insert: {
           channel: string
+          contact_name?: string
           contacted_at?: string
           created_at?: string
           created_by?: string | null
           direction?: string
+          email?: string
+          email_link?: string
           id?: string
+          lead_name?: string
+          lead_status?: string
+          live_client_id?: string | null
           message_summary?: string | null
           next_follow_up_at?: string | null
           outcome?: string | null
-          prospect_id: string
+          phone?: string
+          prefilled_message?: string
+          prospect_id?: string | null
+          source?: string
           subject?: string | null
+          telegram_link?: string
+          whatsapp_link?: string
         }
         Update: {
           channel?: string
+          contact_name?: string
           contacted_at?: string
           created_at?: string
           created_by?: string | null
           direction?: string
+          email?: string
+          email_link?: string
           id?: string
+          lead_name?: string
+          lead_status?: string
+          live_client_id?: string | null
           message_summary?: string | null
           next_follow_up_at?: string | null
           outcome?: string | null
-          prospect_id?: string
+          phone?: string
+          prefilled_message?: string
+          prospect_id?: string | null
+          source?: string
           subject?: string | null
+          telegram_link?: string
+          whatsapp_link?: string
         }
         Relationships: [
           {
@@ -445,6 +536,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outreach_activities_live_client_id_fkey"
+            columns: ["live_client_id"]
+            isOneToOne: false
+            referencedRelation: "live_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outreach_activities_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
           },
           {
             foreignKeyName: "outreach_activities_prospect_id_fkey"
@@ -468,6 +573,7 @@ export type Database = {
           payment_method: string
           payment_reference: string | null
           project_id: string | null
+          prospect_id: string | null
           recorded_by: string | null
           status: string
           transaction_type: string
@@ -485,6 +591,7 @@ export type Database = {
           payment_method?: string
           payment_reference?: string | null
           project_id?: string | null
+          prospect_id?: string | null
           recorded_by?: string | null
           status?: string
           transaction_type?: string
@@ -502,6 +609,7 @@ export type Database = {
           payment_method?: string
           payment_reference?: string | null
           project_id?: string | null
+          prospect_id?: string | null
           recorded_by?: string | null
           status?: string
           transaction_type?: string
@@ -527,6 +635,20 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
+          },
+          {
+            foreignKeyName: "payments_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
             referencedColumns: ["id"]
           },
           {
@@ -571,84 +693,6 @@ export type Database = {
         }
         Relationships: []
       }
-      staff_applications: {
-        Row: {
-          id: string
-          full_name: string
-          email: string
-          phone: string
-          whatsapp: string | null
-          location: string | null
-          position: string
-          employment_type: string
-          experience_level: string | null
-          years_experience: number | null
-          skills: string[]
-          portfolio_url: string | null
-          linkedin_url: string | null
-          github_url: string | null
-          cv_url: string | null
-          cover_letter: string | null
-          availability: string | null
-          status: string
-          admin_notes: string | null
-          reviewed_by: string | null
-          reviewed_at: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          full_name: string
-          email: string
-          phone: string
-          whatsapp?: string | null
-          location?: string | null
-          position: string
-          employment_type?: string
-          experience_level?: string | null
-          years_experience?: number | null
-          skills?: string[]
-          portfolio_url?: string | null
-          linkedin_url?: string | null
-          github_url?: string | null
-          cv_url?: string | null
-          cover_letter?: string | null
-          availability?: string | null
-          status?: string
-          admin_notes?: string | null
-          reviewed_by?: string | null
-          reviewed_at?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          full_name?: string
-          email?: string
-          phone?: string
-          whatsapp?: string | null
-          location?: string | null
-          position?: string
-          employment_type?: string
-          experience_level?: string | null
-          years_experience?: number | null
-          skills?: string[]
-          portfolio_url?: string | null
-          linkedin_url?: string | null
-          github_url?: string | null
-          cv_url?: string | null
-          cover_letter?: string | null
-          availability?: string | null
-          status?: string
-          admin_notes?: string | null
-          reviewed_by?: string | null
-          reviewed_at?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       projects: {
         Row: {
           assigned_to: string | null
@@ -662,9 +706,9 @@ export type Database = {
           description: string | null
           due_date: string | null
           id: string
+          live_client_id: string | null
           project_name: string
           prospect_id: string | null
-          live_client_id: string | null
           start_date: string | null
           status: string
           updated_at: string
@@ -681,9 +725,9 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          live_client_id?: string | null
           project_name: string
           prospect_id?: string | null
-          live_client_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -700,9 +744,9 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          live_client_id?: string | null
           project_name?: string
           prospect_id?: string | null
-          live_client_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -737,6 +781,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "projects_live_client_id_fkey"
+            columns: ["live_client_id"]
+            isOneToOne: false
+            referencedRelation: "live_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
+          },
+          {
             foreignKeyName: "projects_prospect_id_fkey"
             columns: ["prospect_id"]
             isOneToOne: false
@@ -754,10 +812,7 @@ export type Database = {
           created_by: string | null
           currency: string
           email: string | null
-          whatsapp_link: string | null
           email_link: string | null
-          telegram_link: string | null
-          prefilled_message: string | null
           estimated_value: number
           id: string
           industry: string | null
@@ -765,10 +820,13 @@ export type Database = {
           next_follow_up_at: string | null
           notes: string | null
           phone: string | null
+          prefilled_message: string | null
           source: string | null
           status: string
+          telegram_link: string | null
           updated_at: string
           website_url: string | null
+          whatsapp_link: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -778,10 +836,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           email?: string | null
-          whatsapp_link?: string | null
           email_link?: string | null
-          telegram_link?: string | null
-          prefilled_message?: string | null
           estimated_value?: number
           id?: string
           industry?: string | null
@@ -789,10 +844,13 @@ export type Database = {
           next_follow_up_at?: string | null
           notes?: string | null
           phone?: string | null
+          prefilled_message?: string | null
           source?: string | null
           status?: string
+          telegram_link?: string | null
           updated_at?: string
           website_url?: string | null
+          whatsapp_link?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -802,10 +860,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           email?: string | null
-          whatsapp_link?: string | null
           email_link?: string | null
-          telegram_link?: string | null
-          prefilled_message?: string | null
           estimated_value?: number
           id?: string
           industry?: string | null
@@ -813,10 +868,13 @@ export type Database = {
           next_follow_up_at?: string | null
           notes?: string | null
           phone?: string | null
+          prefilled_message?: string | null
           source?: string | null
           status?: string
+          telegram_link?: string | null
           updated_at?: string
           website_url?: string | null
+          whatsapp_link?: string | null
         }
         Relationships: [
           {
@@ -831,6 +889,307 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      realty_contacts: {
+        Row: {
+          contact_type: string
+          created_at: string
+          created_by: string
+          email: string
+          full_name: string
+          id: string
+          location: string
+          notes: string
+          phone: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact_type?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          full_name: string
+          id?: string
+          location?: string
+          notes?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_type?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          full_name?: string
+          id?: string
+          location?: string
+          notes?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "realty_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      realty_deals: {
+        Row: {
+          commission_rate: number
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          deal_type: string
+          deal_value: number
+          expected_close_date: string | null
+          id: string
+          notes: string
+          property_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          commission_rate?: number
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_type?: string
+          deal_value?: number
+          expected_close_date?: string | null
+          id?: string
+          notes?: string
+          property_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          commission_rate?: number
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_type?: string
+          deal_value?: number
+          expected_close_date?: string | null
+          id?: string
+          notes?: string
+          property_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "realty_deals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "realty_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "realty_deals_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "realty_deals_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "realty_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      realty_enquiries: {
+        Row: {
+          created_at: string
+          email: string
+          enquiry_type: string
+          full_name: string
+          id: string
+          message: string
+          phone: string
+          property_id: string | null
+          source: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          enquiry_type?: string
+          full_name: string
+          id?: string
+          message?: string
+          phone?: string
+          property_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          enquiry_type?: string
+          full_name?: string
+          id?: string
+          message?: string
+          phone?: string
+          property_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "realty_enquiries_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "realty_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      realty_partnerships: {
+        Row: {
+          contact_name: string
+          created_at: string
+          created_by: string
+          email: string
+          id: string
+          location: string
+          notes: string
+          organization: string
+          partner_type: string
+          phone: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact_name?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          id?: string
+          location?: string
+          notes?: string
+          organization: string
+          partner_type?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_name?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          id?: string
+          location?: string
+          notes?: string
+          organization?: string
+          partner_type?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "realty_partnerships_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      realty_properties: {
+        Row: {
+          address: string
+          bathrooms: number | null
+          bedrooms: number | null
+          city: string
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          is_published: boolean
+          land_size: string
+          listing_type: string
+          owner_contact_id: string | null
+          price: number
+          property_type: string
+          state: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          bathrooms?: number | null
+          bedrooms?: number | null
+          city?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_published?: boolean
+          land_size?: string
+          listing_type?: string
+          owner_contact_id?: string | null
+          price?: number
+          property_type?: string
+          state?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          bathrooms?: number | null
+          bedrooms?: number | null
+          city?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_published?: boolean
+          land_size?: string
+          listing_type?: string
+          owner_contact_id?: string | null
+          price?: number
+          property_type?: string
+          state?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "realty_properties_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "realty_properties_owner_contact_fkey"
+            columns: ["owner_contact_id"]
+            isOneToOne: false
+            referencedRelation: "realty_contacts"
             referencedColumns: ["id"]
           },
         ]
@@ -910,7 +1269,100 @@ export type Database = {
             foreignKeyName: "rejections_prospect_id_fkey"
             columns: ["prospect_id"]
             isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
+          },
+          {
+            foreignKeyName: "rejections_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
             referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_applications: {
+        Row: {
+          admin_notes: string | null
+          availability: string | null
+          cover_letter: string | null
+          created_at: string
+          cv_url: string | null
+          email: string
+          employment_type: string
+          experience_level: string | null
+          full_name: string
+          github_url: string | null
+          id: string
+          linkedin_url: string | null
+          location: string | null
+          phone: string
+          portfolio_url: string | null
+          position: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          skills: string[]
+          status: string
+          updated_at: string
+          whatsapp: string | null
+          years_experience: number | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          availability?: string | null
+          cover_letter?: string | null
+          created_at?: string
+          cv_url?: string | null
+          email: string
+          employment_type?: string
+          experience_level?: string | null
+          full_name: string
+          github_url?: string | null
+          id?: string
+          linkedin_url?: string | null
+          location?: string | null
+          phone: string
+          portfolio_url?: string | null
+          position: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          skills?: string[]
+          status?: string
+          updated_at?: string
+          whatsapp?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          admin_notes?: string | null
+          availability?: string | null
+          cover_letter?: string | null
+          created_at?: string
+          cv_url?: string | null
+          email?: string
+          employment_type?: string
+          experience_level?: string | null
+          full_name?: string
+          github_url?: string | null
+          id?: string
+          linkedin_url?: string | null
+          location?: string | null
+          phone?: string
+          portfolio_url?: string | null
+          position?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          skills?: string[]
+          status?: string
+          updated_at?: string
+          whatsapp?: string | null
+          years_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_applications_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -925,6 +1377,7 @@ export type Database = {
           description: string | null
           due_at: string | null
           id: string
+          live_client_id: string | null
           priority: string
           project_id: string | null
           prospect_id: string | null
@@ -941,6 +1394,7 @@ export type Database = {
           description?: string | null
           due_at?: string | null
           id?: string
+          live_client_id?: string | null
           priority?: string
           project_id?: string | null
           prospect_id?: string | null
@@ -957,6 +1411,7 @@ export type Database = {
           description?: string | null
           due_at?: string | null
           id?: string
+          live_client_id?: string | null
           priority?: string
           project_id?: string | null
           prospect_id?: string | null
@@ -994,11 +1449,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tasks_live_client_id_fkey"
+            columns: ["live_client_id"]
+            isOneToOne: false
+            referencedRelation: "live_clients"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tasks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_financial_summary"
+            referencedColumns: ["prospect_id"]
           },
           {
             foreignKeyName: "tasks_prospect_id_fkey"
@@ -1011,6 +1480,18 @@ export type Database = {
       }
     }
     Views: {
+      business_balance: {
+        Row: {
+          balance: number | null
+          completed_project_value: number | null
+          completed_projects: number | null
+          currency: string | null
+          month_earned: number | null
+          month_expenses: number | null
+          total_expenses: number | null
+        }
+        Relationships: []
+      }
       deal_financial_summary: {
         Row: {
           currency: string | null
@@ -1032,6 +1513,17 @@ export type Database = {
           outstanding_balance: number | null
           total_expenses: number | null
           total_net_revenue: number | null
+        }
+        Relationships: []
+      }
+      prospect_financial_summary: {
+        Row: {
+          company_name: string | null
+          currency: string | null
+          estimated_value: number | null
+          net_received: number | null
+          outstanding_balance: number | null
+          prospect_id: string | null
         }
         Relationships: []
       }

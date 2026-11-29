@@ -34,9 +34,9 @@ export function one<T>(rel: T | T[] | null | undefined): T | null {
   return Array.isArray(rel) ? (rel[0] ?? null) : rel;
 }
 
-export const prospectTone: Record<string, Tone> = {
+export const leadTone: Record<string, Tone> = {
   new: 'blue', contacted: 'neutral', responded: 'blue', interested: 'gold',
-  qualified: 'gold', converted: 'green', disqualified: 'red', on_hold: 'amber'
+  converted: 'green', not_interested: 'red', on_hold: 'amber'
 };
 
 export const dealTone: Record<string, Tone> = {

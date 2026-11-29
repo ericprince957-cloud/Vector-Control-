@@ -23,18 +23,18 @@ export default async function DealsPage() {
   const isFounder = profile.role === 'founder';
   const supabase = await createClient();
 
-  const [{ data: deals, error }, { data: prospects }, { data: staffList }, { data: projects }] = await Promise.all([
+  const [{ data: deals, error }, { data: liveClientRows }, { data: staffList }, { data: projects }] = await Promise.all([
     supabase
       .from('deals')
-      .select('id, title, status, deal_value, expected_close_date, won_at, prospect_id, assigned_to, prospect:prospects(company_name), assigned:profiles!deals_assigned_to_fkey(full_name)')
+      .select('id, title, status, deal_value, expected_close_date, won_at, live_client_id, assigned_to, prospect:live_clients(company_name:client_name), assigned:profiles!deals_assigned_to_fkey(full_name)')
       .order('created_at', { ascending: false }),
-    supabase.from('prospects').select('id, company_name').order('company_name'),
+    supabase.from('live_clients').select('id, client_name').eq('is_active', true).order('client_name'),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
     supabase.from('projects').select('id, deal_id').not('deal_id', 'is', null)
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
-  const prospectOptions = (prospects ?? []).map((p) => ({ id: p.id, name: p.company_name }));
+  const clientOptions = (liveClientRows ?? []).map((c) => ({ id: c.id, name: c.client_name }));
   const list = deals ?? [];
   const projectByDeal = new Map((projects ?? []).filter((p) => p.deal_id).map((p) => [p.deal_id as string, p.id]));
   const sum = (status: string) => list.filter((d) => d.status === status).reduce((s, d) => s + Number(d.deal_value), 0);
@@ -48,7 +48,7 @@ export default async function DealsPage() {
         title="Deals"
         description={isFounder ? 'Manage agreed client deals. Start a project only when delivery work actually begins.' : 'Submit deal drafts and record client responses. The founder approves pricing and starts delivery projects.'}
       >
-        <DealDialog action={saveDeal} prospects={prospectOptions} staff={staff} isFounder={isFounder} />
+        <DealDialog action={saveDeal} clients={clientOptions} staff={staff} isFounder={isFounder} />
       </PageHeader>
 
       {error ? <ErrorState title="Could not load deals" message={error.message} /> : null}

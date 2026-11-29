@@ -14,7 +14,6 @@ export async function saveRejection(formData: FormData) {
     const { data: created, error: inErr } = await supabase
       .from('rejections')
       .insert({
-        prospect_id: blankToNull(data.prospect_id),
         deal_id: blankToNull(data.deal_id),
         company_name: data.company_name ?? '',
         contact_name: data.contact_name ?? '',
@@ -31,13 +30,7 @@ export async function saveRejection(formData: FormData) {
       .single();
     if (inErr) throw inErr;
 
-    // Preserve history: mark the linked prospect disqualified, never delete it.
-    if (data.prospect_id) {
-      await supabase.from('prospects').update({ status: 'disqualified' }).eq('id', data.prospect_id);
-    }
-
     revalidatePath('/rejections');
-    revalidatePath('/prospects');
     return withAuditWarning('Rejection recorded', await audit('create', 'rejection', created.id, { category: data.category }));
   });
 }

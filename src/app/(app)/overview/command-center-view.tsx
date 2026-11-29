@@ -5,7 +5,7 @@ import { Card, CardHeader, EmptyState, Badge } from '@/components/ui';
 import { TrendLine, DonutChart } from '@/components/charts';
 import { Ring, MiniRing, InkTile } from '@/components/home-widgets';
 import { label } from '@/lib/constants';
-import { paymentTone, prospectTone, projectTone } from '@/lib/ui-helpers';
+import { paymentTone, leadTone, projectTone } from '@/lib/ui-helpers';
 import type { ReactNode } from 'react';
 
 export type CCData = {
@@ -91,7 +91,7 @@ export function CommandCenterView({ d }: { d: CCData }) {
           <h2 className="text-base font-semibold">Conversion</h2>
           <div className="mt-3 flex flex-1 items-center gap-4">
             <ul className="flex-1 space-y-2 text-xs text-muted">
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-gold" />Prospects <b className="ml-auto text-text">{d.counts.prospects}</b></li>
+              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-gold" />Leads <b className="ml-auto text-text">{d.counts.prospects}</b></li>
               <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-muted" />Won deals <b className="ml-auto text-text">{d.counts.won}</b></li>
               <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-line-strong" />Open tasks <b className="ml-auto text-text">{d.counts.openTasks}</b></li>
             </ul>
@@ -214,14 +214,14 @@ export function CommandCenterView({ d }: { d: CCData }) {
           )}
         </Card>
         <Card className="min-w-0 overflow-hidden">
-          <CardHeader title="Recent prospects" action={<Link href="/prospects" className="text-xs text-muted hover:text-text">View all</Link>} />
-          {d.prospects.length === 0 ? <EmptyState title="No prospects yet" hint="Add your first prospect from the Prospects page." /> : (
+          <CardHeader title="Recent leads" action={<Link href="/outreach" className="text-xs text-muted hover:text-text">View all</Link>} />
+          {d.prospects.length === 0 ? <EmptyState title="No leads yet" hint="Add your first lead from the Outreach page." /> : (
             <ul>
               {d.prospects.slice(0, 6).map((p) => (
                 <li key={p.id} className="border-b border-line/60 last:border-0">
-                  <Link href={`/prospects/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
+                  <Link href="/outreach" className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
                     <span className="min-w-0"><span className="block truncate">{p.company_name}</span><span className="text-[11px] text-muted">{formatDate(p.created_at)}</span></span>
-                    <Badge tone={prospectTone[p.status]}>{label(p.status)}</Badge>
+                    <Badge tone={leadTone[p.status]}>{label(p.status)}</Badge>
                   </Link>
                 </li>
               ))}

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 export type Command = { id: string; label: string; group: string; href?: string; run?: () => void; keywords?: string };
 
-/** Global command palette (Ctrl/Cmd+K). Jump to any page, run quick actions, or search prospects. */
+/** Global command palette (Ctrl/Cmd+K). Jump to any page, run quick actions, or search leads. */
 export function CommandPalette({ open, onClose, commands }: { open: boolean; onClose: () => void; commands: Command[] }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -24,7 +24,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
       ? commands.filter((c) => `${c.label} ${c.group} ${c.keywords ?? ''}`.toLowerCase().includes(q))
       : commands;
     const extra: Command[] = q
-      ? [{ id: 'search-prospects', label: `Search prospects for “${query.trim()}”`, group: 'Search', href: `/prospects?q=${encodeURIComponent(query.trim())}` }]
+      ? [{ id: 'search-prospects', label: `Search leads for “${query.trim()}”`, group: 'Search', href: `/outreach?q=${encodeURIComponent(query.trim())}` }]
       : [];
     return [...matched, ...extra];
   }, [query, commands]);
@@ -59,7 +59,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to a page, run an action, or search prospects…"
+            placeholder="Jump to a page, run an action, or search leads…"
             aria-label="Command"
             className="h-12 flex-1 bg-transparent text-sm placeholder:text-muted/60 focus:outline-none"
           />

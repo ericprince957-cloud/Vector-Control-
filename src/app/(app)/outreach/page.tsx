@@ -3,19 +3,24 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireProfile } from '@/lib/auth';
 import { formatDate } from '@/lib/utils';
-import { Card, CardHeader, Table, TH, TD, EmptyState, Badge, ErrorState, StatCard } from '@/components/ui';
+import { Card, CardHeader, Table, TH, TD, EmptyState, ErrorState, LinkButton } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { InkSummary } from '@/components/home-widgets';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
-import { OutreachDialog } from '@/components/forms';
-import { saveOutreach } from '@/actions/outreach';
-import { OUTREACH_CHANNELS, OUTREACH_OUTCOMES, label } from '@/lib/constants';
-import { PAGE_SIZE, pageParam, rangeFor, dateParam, one } from '@/lib/ui-helpers';
+import { LeadDialog } from '@/components/forms';
+import { CsvImportDialog } from '@/components/csv-import';
+import { ContactPills } from '@/components/contact-pills';
+import { LeadStatusSelect } from '@/components/status-select';
+import { saveOutreach, updateLeadStatus, convertLead, importLeadsCSV } from '@/actions/outreach';
+import { contactLinks } from '@/lib/contact';
+import { LEAD_STATUSES, OUTREACH_CHANNELS, label } from '@/lib/constants';
+import { PAGE_SIZE, pageParam, rangeFor, safeSearch, one } from '@/lib/ui-helpers';
 
-export const metadata: Metadata = { title: 'Outreach', description: 'Track every outreach attempt and follow-up.' };
+export const metadata: Metadata = { title: 'Outreach', description: 'People you message, and who has and has not been contacted.' };
 export const dynamic = 'force-dynamic';
 
-type SP = { channel?: string; outcome?: string; staff?: string; from?: string; to?: string; page?: string };
+type SP = { q?: string; status?: string; channel?: string; staff?: string; page?: string };
 
 export default async function OutreachPage({ searchParams }: { searchParams: Promise<SP> }) {
   const profile = await requireProfile();
@@ -23,123 +28,122 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const page = pageParam(sp.page);
   const [from, to] = rangeFor(page);
-  const dFrom = dateParam(sp.from);
-  const dTo = dateParam(sp.to);
+  const q = safeSearch(sp.q);
+  const isStaff = profile.role === 'staff';
   const nowIso = new Date().toISOString();
 
   let query = supabase
     .from('outreach_activities')
-    .select('id, channel, direction, outcome, subject, message_summary, contacted_at, next_follow_up_at, prospect_id, prospect:prospects(company_name), creator:profiles!outreach_activities_created_by_fkey(full_name)', { count: 'exact' })
-    .order('contacted_at', { ascending: false });
+    .select('id, lead_name, contact_name, phone, email, whatsapp_link, email_link, telegram_link, prefilled_message, source, channel, subject, message_summary, outcome, lead_status, contacted_at, next_follow_up_at, live_client_id, created_by, creator:profiles!outreach_activities_created_by_fkey(full_name)', { count: 'exact' })
+    .order('created_at', { ascending: false });
+  if (q) query = query.or(`lead_name.ilike.%${q}%,contact_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
+  if (sp.status === 'not_messaged') query = query.eq('lead_status', 'new');
+  else if (sp.status === 'messaged') query = query.neq('lead_status', 'new');
+  else if (sp.status && (LEAD_STATUSES as readonly string[]).includes(sp.status)) query = query.eq('lead_status', sp.status);
   if ((OUTREACH_CHANNELS as readonly string[]).includes(sp.channel ?? '')) query = query.eq('channel', sp.channel!);
-  if ((OUTREACH_OUTCOMES as readonly string[]).includes(sp.outcome ?? '')) query = query.eq('outcome', sp.outcome!);
   if (sp.staff) query = query.eq('created_by', sp.staff);
-  if (dFrom) query = query.gte('contacted_at', dFrom);
-  if (dTo) query = query.lte('contacted_at', dTo + 'T23:59:59');
 
-  const [{ data: records, count, error }, { data: prospects }, { data: staffList }, { data: followUps }, { count: total }, { count: noResponse }] = await Promise.all([
+  const head = (status?: string) => {
+    let c = supabase.from('outreach_activities').select('id', { count: 'exact', head: true });
+    if (status) c = c.eq('lead_status', status);
+    return c;
+  };
+  const [{ data: records, count, error }, { data: staffList }, { count: total }, { count: notMessaged }, { count: converted }, { count: interested }] = await Promise.all([
     query.range(from, to),
-    supabase.from('prospects').select('id, company_name').order('company_name'),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
-    supabase
-      .from('outreach_activities')
-      .select('id, next_follow_up_at, prospect_id, prospect:prospects(company_name, status)')
-      .not('next_follow_up_at', 'is', null)
-      .lte('next_follow_up_at', new Date(Date.now() + 7 * 864e5).toISOString())
-      .order('next_follow_up_at', { ascending: true })
-      .limit(12),
-    supabase.from('outreach_activities').select('id', { count: 'exact', head: true }),
-    supabase.from('outreach_activities').select('id', { count: 'exact', head: true }).eq('outcome', 'no_response')
+    head(), head('new'), head('converted'), head('interested')
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
-  const prospectOptions = (prospects ?? []).map((p) => ({ id: p.id, name: p.company_name }));
   const rows = records ?? [];
-  const reminders = (followUps ?? []).filter((f) => {
-    const st = one(f.prospect as { company_name: string; status: string } | { company_name: string; status: string }[] | null)?.status;
-    return st !== 'converted' && st !== 'disqualified';
-  });
-  const isStaff = profile.role === 'staff';
+  const filtered = Boolean(q || sp.status || sp.channel || sp.staff);
 
   return (
     <>
-      <PageHeader title="Outreach" description="Who was contacted, when, through which channel, and what happened. Messages are sent manually from your own devices — this system only records them.">
-        <OutreachDialog action={saveOutreach} prospects={prospectOptions} />
+      <PageHeader eyebrow="Sales" title="Outreach" description="People you message. No price is recorded here. When someone accepts, convert them to a Live client with the agreed price.">
+        <LinkButton href="/api/export?type=outreach" variant="ghost">Export CSV</LinkButton>
+        <CsvImportDialog action={importLeadsCSV} />
+        <LeadDialog action={saveOutreach} />
       </PageHeader>
 
-      <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Outreach recorded" value={total ?? 0} />
-        <StatCard label="Awaiting response" value={noResponse ?? 0} tone="gold" />
-        <StatCard label="Follow-ups due (7 days)" value={reminders.length} tone={reminders.some((r) => r.next_follow_up_at! < nowIso) ? 'red' : undefined} />
-        <StatCard label="Matching filters" value={count ?? 0} />
-      </section>
+      <InkSummary
+        title="Outreach progress"
+        subtitle="Who you have messaged and who is left"
+        tiles={[
+          { value: total ?? 0, label: 'Leads', light: true },
+          { value: notMessaged ?? 0, label: 'Not messaged yet' },
+          { value: interested ?? 0, label: 'Interested' },
+          { value: converted ?? 0, label: 'Became clients' }
+        ]}
+      />
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <FilterBar
-            basePath="/outreach"
-            values={{ channel: sp.channel, outcome: sp.outcome, staff: sp.staff, from: sp.from, to: sp.to }}
-            filters={[
-              { kind: 'select', name: 'channel', label: 'Channel', options: OUTREACH_CHANNELS.map((c) => ({ value: c, label: label(c) })) },
-              { kind: 'select', name: 'outcome', label: 'Outcome', options: OUTREACH_OUTCOMES.map((o) => ({ value: o, label: label(o) })) },
-              ...(isStaff ? [] : [{ kind: 'select' as const, name: 'staff', label: 'Contacted by', options: staff.map((s) => ({ value: s.id, label: s.name })) }]),
-              { kind: 'date', name: 'from', label: 'From' },
-              { kind: 'date', name: 'to', label: 'To' }
-            ]}
+      <nav aria-label="Messaging progress" className="mb-3 flex flex-wrap gap-2">
+        {[
+          { key: '', label: 'All', n: total ?? 0 },
+          { key: 'not_messaged', label: 'Not messaged yet', n: notMessaged ?? 0 },
+          { key: 'messaged', label: 'Messaged', n: (total ?? 0) - (notMessaged ?? 0) }
+        ].map((c) => {
+          const active = (sp.status ?? '') === c.key;
+          return (
+            <Link key={c.key} href={c.key ? `/outreach?status=${c.key}` : '/outreach'} aria-current={active ? 'page' : undefined}
+              className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${active ? 'border-nav bg-nav text-nav-fg' : 'border-line-strong bg-surface text-muted hover:text-text'}`}>
+              {c.label} <span className="tabular-nums opacity-80">{c.n}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <FilterBar
+        basePath="/outreach"
+        values={{ q: sp.q, status: sp.status, channel: sp.channel, staff: sp.staff }}
+        filters={[
+          { kind: 'search', name: 'q', placeholder: 'Search name, contact, email or phone…' },
+          { kind: 'select', name: 'status', label: 'Status', options: [{ value: 'not_messaged', label: 'Not messaged yet' }, { value: 'messaged', label: 'Messaged (any stage)' }, ...LEAD_STATUSES.map((s) => ({ value: s, label: label(s) }))] },
+          { kind: 'select', name: 'channel', label: 'Channel', options: OUTREACH_CHANNELS.map((c) => ({ value: c, label: label(c) })) },
+          ...(isStaff ? [] : [{ kind: 'select' as const, name: 'staff', label: 'Added by', options: staff.map((s) => ({ value: s.id, label: s.name })) }])
+        ]}
+      />
+
+      {error ? <ErrorState title="Could not load outreach" message={error.message} /> : null}
+
+      <Card>
+        {!rows.length && !error ? (
+          <EmptyState
+            title={filtered ? 'No leads match these filters' : 'No leads yet'}
+            hint={filtered ? 'Try clearing a filter.' : 'Add your first lead or import a CSV, then use the WhatsApp and email buttons to message them.'}
           />
-
-          {error ? <ErrorState title="Could not load outreach" message={error.message} /> : null}
-
-          <Card>
-            <CardHeader title="Outreach history" />
-            {!rows.length && !error ? (
-              <EmptyState title="No outreach records" hint="Record your first outreach attempt, or adjust the filters." />
-            ) : (
-              <>
-                <Table minWidth={760}>
-                  <thead><tr><TH>Date</TH><TH>Prospect</TH><TH>Channel</TH><TH>Outcome</TH><TH>By</TH><TH>Follow-up</TH></tr></thead>
-                  <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.id} className="align-top hover:bg-surface-2/60">
-                        <TD className="whitespace-nowrap text-xs">{formatDate(r.contacted_at)}</TD>
-                        <TD>
-                          <Link href={`/prospects/${r.prospect_id}?tab=outreach`} className="font-medium hover:text-gold">{one(r.prospect as { company_name: string } | { company_name: string }[] | null)?.company_name ?? '—'}</Link>
-                          {r.message_summary ? <p className="mt-0.5 max-w-xs text-xs text-muted">{r.message_summary}</p> : null}
-                        </TD>
-                        <TD>{label(r.channel)}<p className="text-[11px] text-muted">{label(r.direction)}</p></TD>
-                        <TD><Badge tone={r.outcome === 'interested' || r.outcome === 'meeting_scheduled' ? 'gold' : r.outcome === 'not_interested' ? 'red' : 'neutral'}>{label(r.outcome ?? 'no_response')}</Badge></TD>
-                        <TD className="text-xs text-muted">{one(r.creator as { full_name: string } | { full_name: string }[] | null)?.full_name ?? '—'}</TD>
-                        <TD className="whitespace-nowrap text-xs">{formatDate(r.next_follow_up_at)}</TD>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-                <Pagination basePath="/outreach" page={page} pageSize={PAGE_SIZE} total={count ?? rows.length} params={{ channel: sp.channel, outcome: sp.outcome, staff: sp.staff, from: sp.from, to: sp.to }} />
-              </>
-            )}
-          </Card>
-        </div>
-
-        <Card className="h-fit">
-          <CardHeader title="Follow-up reminders" subtitle="Overdue and due within 7 days" />
-          {reminders.length === 0 ? <EmptyState title="No follow-ups due" /> : (
-            <ul>
-              {reminders.map((f) => {
-                const overdue = f.next_follow_up_at! < nowIso;
-                const name = one(f.prospect as { company_name: string } | { company_name: string }[] | null)?.company_name ?? 'Prospect';
-                return (
-                  <li key={f.id} className="border-b border-line/60 last:border-0">
-                    <Link href={`/prospects/${f.prospect_id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-surface-2">
-                      <span className="truncate">{name}</span>
-                      <span className={`shrink-0 text-xs ${overdue ? 'text-danger' : 'text-muted'}`}>{formatDate(f.next_follow_up_at)}{overdue ? ' · overdue' : ''}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-      </div>
+        ) : (
+          <>
+            <Table minWidth={1000}>
+              <thead>
+                <tr><TH>Lead</TH><TH>Message</TH><TH>Status</TH><TH>Channel</TH><TH>Last contact</TH><TH>Follow-up</TH><TH><span className="sr-only">Edit</span></TH></tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const links = contactLinks({ ...r, company_name: r.lead_name });
+                  const overdue = r.next_follow_up_at && r.next_follow_up_at < nowIso && !['converted', 'not_interested'].includes(r.lead_status);
+                  return (
+                    <tr key={r.id}>
+                      <TD>
+                        <p className="font-medium">{r.lead_name}</p>
+                        <p className="text-xs text-muted">{[r.contact_name, r.phone || r.email].filter(Boolean).join(' · ') || '—'}</p>
+                        {r.live_client_id ? <Link href="/live-clients" className="text-[11px] text-success hover:underline">View live client</Link> : null}
+                      </TD>
+                      <TD><ContactPills leadId={r.id} status={r.lead_status} links={links} action={updateLeadStatus} /></TD>
+                      <TD><LeadStatusSelect leadId={r.id} status={r.lead_status} action={updateLeadStatus} convertAction={convertLead} canConvert={profile.role === 'founder'} /></TD>
+                      <TD className="text-xs text-muted">{label(r.channel)}{r.source ? <span className="block">{r.source}</span> : null}</TD>
+                      <TD className="whitespace-nowrap text-xs">{r.lead_status === 'new' ? <span className="text-muted">Not yet</span> : formatDate(r.contacted_at)}</TD>
+                      <TD className={`whitespace-nowrap text-xs ${overdue ? 'text-danger' : ''}`}>{formatDate(r.next_follow_up_at)}{overdue ? ' · overdue' : ''}</TD>
+                      <TD>{r.lead_status === 'converted' ? null : <LeadDialog action={saveOutreach} lead={{ ...r, outcome: r.outcome }} />}</TD>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <Pagination basePath="/outreach" page={page} pageSize={PAGE_SIZE} total={count ?? rows.length} params={{ q: sp.q, status: sp.status, channel: sp.channel, staff: sp.staff }} />
+          </>
+        )}
+      </Card>
     </>
   );
 }

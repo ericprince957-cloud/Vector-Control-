@@ -17,7 +17,7 @@ export async function saveTask(formData: FormData) {
       priority: data.priority,
       due_at: blankToNull(data.due_at as string),
       assigned_to: blankToNull(data.assigned_to) ?? profile.id,
-      prospect_id: blankToNull(data.prospect_id),
+      live_client_id: blankToNull(data.live_client_id),
       deal_id: blankToNull(data.deal_id),
       project_id: blankToNull(data.project_id),
       completed_at: data.status === 'done' ? new Date().toISOString() : null

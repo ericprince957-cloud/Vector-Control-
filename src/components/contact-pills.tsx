@@ -11,11 +11,11 @@ const pill = 'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded
 
 /**
  * Pill buttons that open a chat/email/call with the message pre-filled.
- * Clicking a chat button also moves a "new" prospect to "contacted" so you can
+ * Clicking a chat button also moves a "new" lead to "contacted" so you can
  * track who you have and have not messaged. Other statuses are never changed.
  */
-export function ContactPills({ prospectId, status, links, action, className }: {
-  prospectId: string;
+export function ContactPills({ leadId, status, links, action, className }: {
+  leadId: string;
   status: string;
   links: ContactLinks;
   action: (fd: FormData) => Promise<ActionState>;
@@ -27,7 +27,7 @@ export function ContactPills({ prospectId, status, links, action, className }: {
   function markContacted() {
     if (status !== 'new') return;
     const fd = new FormData();
-    fd.set('id', prospectId);
+    fd.set("id", leadId);
     fd.set('status', 'contacted');
     fd.set('only_if_new', '1');
     start(async () => {
