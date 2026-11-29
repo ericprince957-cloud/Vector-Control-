@@ -54,8 +54,8 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
   const clientOptions = (prospectsRes.data ?? []).map((c) => ({ id: c.id, name: c.client_name }));
 
-  const received = payments.reduce((s, p) => s + netAmount(p), 0);
-  const outstanding = deal.status === 'won' ? Math.max(0, Number(deal.deal_value) - received) : 0;
+  const received = Number(deal.amount_paid ?? 0);
+  const outstanding = Math.max(0, Number(deal.deal_value) - received);
 
   return (
     <>
@@ -71,8 +71,8 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
 
       <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label={isFounder ? 'Deal value' : 'Proposed value'} value={formatNGN(deal.deal_value)} tone="gold" />
-        {canViewFinance ? <StatCard label="Received" value={formatNGN(received)} tone="green" hint="Successful payments, net of refunds" /> : null}
-        {canViewFinance ? <StatCard label="Outstanding" value={formatNGN(outstanding)} hint={deal.status === 'won' ? undefined : 'Applies once the deal is won'} /> : null}
+        {canViewFinance ? <StatCard label="Received" value={formatNGN(received)} tone="green" hint="Manually tracked in Edit deal" /> : null}
+        {canViewFinance ? <StatCard label="Outstanding" value={formatNGN(outstanding)} hint="Deal value less amount paid" /> : null}
         <StatCard label="Expected close" value={formatDate(deal.expected_close_date)} />
       </section>
 
