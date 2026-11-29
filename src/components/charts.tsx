@@ -29,7 +29,7 @@ function NoData({ text = 'No data yet' }: { text?: string }) {
   return <p className="flex h-full min-h-40 items-center justify-center text-sm text-muted">{text}</p>;
 }
 
-export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; expenses: number }[]; height?: number; revenueName?: string }) {
+export function MonthlyBars({ data, height = 260, revenueName = 'Revenue received' }: { data: { month: string; revenue: number; expenses: number; revenueCount?: number; expenseCount?: number }[]; height?: number; revenueName?: string }) {
   if (!data.some((d) => d.revenue || d.expenses)) return <NoData text="No revenue or expenses recorded in this period" />;
   const totalRevenue = data.reduce((s, d) => s + d.revenue, 0);
   const totalExpenses = data.reduce((s, d) => s + d.expenses, 0);
@@ -46,7 +46,7 @@ export function MonthlyBars({ data, height = 260, revenueName = 'Revenue receive
         <Bar dataKey="expenses" name="Expenses" fill="#52525b" radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
-    <CountFooter items={data.filter((d) => d.revenue || d.expenses).length} total={totalRevenue - totalExpenses} money />
+    <CountFooter items={data.reduce((s, d) => s + (d.revenueCount ?? 0) + (d.expenseCount ?? 0), 0) || data.filter((d) => d.revenue || d.expenses).length} total={totalRevenue - totalExpenses} money />
     <p className="mt-1 text-[10px] text-muted">Net movement · {nairaFull(totalRevenue)} received / {nairaFull(totalExpenses)} spent</p>
     </div>
   );
