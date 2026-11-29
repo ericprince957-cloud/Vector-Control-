@@ -40,7 +40,7 @@ const NAV: NavGroup[] = [
     title: 'Workspace',
     items: [
       { href: '/overview', label: 'Overview', icon: LayoutDashboard },
-      { href: '/tasks', label: 'Tasks', icon: CheckSquare },
+      { href: '/tasks', label: 'Checklist', icon: CheckSquare },
       { href: '/notes', label: 'Notes', icon: StickyNote },
       { href: '/chat', label: 'Team chat', icon: MessagesSquare }
     ]
