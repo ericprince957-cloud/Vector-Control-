@@ -20,6 +20,20 @@ export async function saveDeal(formData: FormData) {
       throw new Error('Sales staff can only create draft deals. The founder approves proposals and pricing.');
     }
 
+    if (profile.role === 'founder' && data.amount_paid > data.deal_value) {
+      throw new Error('Amount paid cannot be greater than the agreed deal value.');
+    }
+
+    if (profile.role === 'founder') {
+      const { data: completedForClient, error: completedLookupError } = await supabase
+        .from('projects').select('contract_value, currency').eq('live_client_id', data.live_client_id).eq('status', 'completed');
+      if (completedLookupError) throw completedLookupError;
+      const matchingCompletedProject = (completedForClient ?? []).find((p) => p.currency === data.currency);
+      if (matchingCompletedProject && Number(matchingCompletedProject.contract_value) !== data.deal_value) {
+        throw new Error('This live client already has a completed project. Use the same agreed price for this deal to prevent duplicate or mismatched balance entries.');
+      }
+    }
+
     const assignedTo = profile.role === 'staff' ? profile.id : blankToNull(data.assigned_to);
 
     const values: TablesUpdate<'deals'> = {
@@ -27,7 +41,7 @@ export async function saveDeal(formData: FormData) {
       live_client_id: data.live_client_id,
       description: data.description ?? '',
       deal_value: profile.role === 'staff' && !id ? 0 : data.deal_value,
-      ...(profile.role === 'founder' && id ? { amount_paid: data.amount_paid } : {}),
+      ...(profile.role === 'founder' ? { amount_paid: data.amount_paid } : {}),
       currency: data.currency,
       expected_close_date: blankToNull(data.expected_close_date as string),
       assigned_to: assignedTo,
@@ -48,6 +62,7 @@ export async function saveDeal(formData: FormData) {
       revalidatePath(`/deals/${id}`);
       revalidatePath('/projects');
       revalidatePath('/finance');
+      revalidatePath('/overview');
       return withAuditWarning('Deal updated', await audit('update', 'deal', id, { status: data.status }));
     }
 
@@ -60,6 +75,7 @@ export async function saveDeal(formData: FormData) {
     revalidatePath('/deals');
     revalidatePath('/projects');
     revalidatePath('/finance');
+    revalidatePath('/overview');
     return withAuditWarning('Deal created', await audit('create', 'deal', created.id, { title: data.title }));
   });
 }
