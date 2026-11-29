@@ -12,6 +12,7 @@ export async function saveDeal(formData: FormData) {
     if (error || !data) throw new Error(error || 'Invalid deal data');
     const supabase = await createClient();
     const id = blankToNull(formData.get('id'));
+    const amountPaid = Number(data.amount_paid ?? 0);
 
     if (!id && profile.role === 'admin') {
       throw new Error('Admins can manage deal assignments, but new sales deals must be created by the founder or assigned sales representative.');
@@ -20,16 +21,22 @@ export async function saveDeal(formData: FormData) {
       throw new Error('Sales staff can only create draft deals. The founder approves proposals and pricing.');
     }
 
-    if (profile.role === 'founder' && data.amount_paid > data.deal_value) {
+    if (profile.role === 'founder' && amountPaid > data.deal_value) {
       throw new Error('Amount paid cannot be greater than the agreed deal value.');
     }
 
     if (profile.role === 'founder') {
       const { data: completedForClient, error: completedLookupError } = await supabase
-        .from('projects').select('contract_value, currency').eq('live_client_id', data.live_client_id).eq('status', 'completed');
+        .from('projects')
+        .select('contract_value, currency')
+        .eq('live_client_id', data.live_client_id)
+        .eq('status', 'completed');
       if (completedLookupError) throw completedLookupError;
-      const matchingCompletedProject = (completedForClient ?? []).find((p) => p.currency === data.currency);
-      if (matchingCompletedProject && Number(matchingCompletedProject.contract_value) !== data.deal_value) {
+      const sameCurrencyProjects = (completedForClient ?? []).filter((project) => project.currency === data.currency);
+      if (
+        sameCurrencyProjects.length > 0 &&
+        !sameCurrencyProjects.some((project) => Number(project.contract_value) === data.deal_value)
+      ) {
         throw new Error('This live client already has a completed project. Use the same agreed price for this deal to prevent duplicate or mismatched balance entries.');
       }
     }
@@ -41,7 +48,7 @@ export async function saveDeal(formData: FormData) {
       live_client_id: data.live_client_id,
       description: data.description ?? '',
       deal_value: profile.role === 'staff' && !id ? 0 : data.deal_value,
-      ...(profile.role === 'founder' ? { amount_paid: data.amount_paid } : {}),
+      ...(profile.role === 'founder' ? { amount_paid: amountPaid } : {}),
       currency: data.currency,
       expected_close_date: blankToNull(data.expected_close_date as string),
       assigned_to: assignedTo,
