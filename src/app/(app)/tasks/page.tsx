@@ -9,6 +9,7 @@ import { ActionForm } from '@/components/action-form';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
 import { TaskDialog } from '@/components/forms';
+import { TaskCheck } from '@/components/task-check';
 import { saveTask, updateTaskStatus } from '@/actions/tasks';
 import { TASK_STATUSES, TASK_PRIORITIES, label } from '@/lib/constants';
 import { PAGE_SIZE, pageParam, rangeFor, safeSearch, one, priorityTone, taskTone } from '@/lib/ui-helpers';
@@ -108,13 +109,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                       <TD className={`whitespace-nowrap text-xs ${late ? 'text-danger' : ''}`}>{formatDate(t.due_at)}{late ? ' · overdue' : ''}</TD>
                       <TD><Badge tone={priorityTone[t.priority]}>{t.priority}</Badge></TD>
                       <TD>
-                        <ActionForm action={updateTaskStatus} className="flex items-center gap-1">
-                          <input type="hidden" name="id" value={t.id} />
-                          <Select name="status" aria-label={`Status of ${t.title}`} defaultValue={t.status} className="min-h-8 !py-1 text-xs">
-                            {TASK_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                          </Select>
-                          <Button type="submit" variant="subtle" size="sm">Set</Button>
-                        </ActionForm>
+                        <TaskCheck taskId={t.id} title={t.title} status={t.status} action={updateTaskStatus} />
                         <span className="sr-only"><Badge tone={taskTone[t.status]}>{t.status}</Badge></span>
                       </TD>
                       <TD><TaskDialog action={saveTask} staff={staff} clients={clientOptions} projects={projectOptions} task={t} /></TD>

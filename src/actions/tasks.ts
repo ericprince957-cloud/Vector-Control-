@@ -41,15 +41,23 @@ export async function saveTask(formData: FormData) {
 export async function updateTaskStatus(formData: FormData) {
   return runAction(async () => {
     const supabase = await createClient();
-    const id = String(formData.get('id'));
-    const status = String(formData.get('status'));
-    const { error } = await supabase
+    const id = String(formData.get('id') ?? '');
+    const status = String(formData.get('status') ?? '');
+    if (!id) throw new Error('Task is missing');
+    if (!['todo', 'in_progress', 'done', 'cancelled'].includes(status)) throw new Error('Invalid task status');
+    const { data, error } = await supabase
       .from('tasks')
       .update({ status, completed_at: status === 'done' ? new Date().toISOString() : null })
-      .eq('id', id);
+      .eq('id', id)
+      .select('id, project_id');
     if (error) throw error;
+    // RLS can silently match zero rows; never report success unless the task really changed.
+    if (!data?.length) throw new Error('You do not have permission to change this task, or it no longer exists.');
+    revalidatePath('/', 'layout');
     revalidatePath('/tasks');
     revalidatePath('/overview');
-    return `Task marked ${status.replace('_', ' ')}`;
+    revalidatePath('/projects');
+    if (data[0].project_id) revalidatePath(`/projects/${data[0].project_id}`);
+    return status === 'done' ? 'Done. Counted in your progress.' : `Task marked ${status.replace('_', ' ')}`;
   });
 }
