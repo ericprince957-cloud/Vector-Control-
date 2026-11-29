@@ -21,7 +21,7 @@ export async function saveDeal(formData: FormData) {
       throw new Error('Sales staff can only create draft deals. The founder approves proposals and pricing.');
     }
 
-    if (profile.role === 'founder' && amountPaid > data.deal_value) {
+    if (profile.role === 'founder' && amountPaid > Number(data.deal_value ?? 0)) {
       throw new Error('Amount paid cannot be greater than the agreed deal value.');
     }
 
