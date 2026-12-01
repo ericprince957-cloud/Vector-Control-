@@ -119,14 +119,14 @@ export default async function WhatsAppPage() {
                 <Smartphone size={18} className="mt-0.5 shrink-0 text-muted" />
                 <div>
                   <p className="text-sm font-medium">Keep the current WhatsApp Business app</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">We'll check Coexistence eligibility before onboarding. Do not migrate or disconnect the number yet.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">We&apos;ll check Coexistence eligibility before onboarding. Do not migrate or disconnect the number yet.</p>
                 </div>
               </div>
               <div className="flex gap-3">
                 <ShieldCheck size={18} className="mt-0.5 shrink-0 text-muted" />
                 <div>
                   <p className="text-sm font-medium">Official Meta connection</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">Messages will use Meta's supported WhatsApp Business Platform, not browser automation.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">Messages will use Meta&apos;s supported WhatsApp Business Platform, not browser automation.</p>
                 </div>
               </div>
               <div className="flex gap-3">
