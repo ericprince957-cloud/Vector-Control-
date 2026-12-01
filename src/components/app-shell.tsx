@@ -48,6 +48,7 @@ const NAV: NavGroup[] = [
   {
     title: 'Sales',
     items: [
+      { href: '/whatsapp', label: 'WhatsApp', icon: Inbox },
       { href: '/outreach', label: 'Outreach', icon: Send },
       { href: '/deals', label: 'Deals', icon: Handshake },
       { href: '/rejections', label: 'Rejections', icon: XCircle }
