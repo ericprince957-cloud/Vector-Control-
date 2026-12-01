@@ -5,6 +5,7 @@ import { Card, CardHeader, EmptyState, Badge } from '@/components/ui';
 import { MonthlyBars, DonutChart } from '@/components/charts';
 import { RealtimeDashboardSync } from '@/components/realtime-dashboard-sync';
 import { Ring, MiniRing, InkTile } from '@/components/home-widgets';
+import { FunnelRing, type FunnelSegment } from '@/components/funnel-ring';
 import { label } from '@/lib/constants';
 import { paymentTone, leadTone, projectTone } from '@/lib/ui-helpers';
 import type { ReactNode } from 'react';
@@ -40,6 +41,13 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
 export function CommandCenterView({ d }: { d: CCData }) {
   const nowIso = new Date().toISOString();
   const hasChart = d.monthly.some((m) => m.revenue || m.completed || m.expenses);
+  const countOf = (...st: string[]) => d.prospects.filter((p) => st.includes(p.status)).length;
+  const funnel: FunnelSegment[] = [
+    { key: 'new', label: 'Not messaged yet', value: countOf('new'), color: 'var(--color-line-strong)' },
+    { key: 'messaged', label: 'Messaged', value: countOf('contacted', 'responded', 'on_hold', 'not_interested'), color: 'var(--color-muted)' },
+    { key: 'interested', label: 'Interested', value: countOf('interested'), color: 'var(--color-info)' },
+    { key: 'converted', label: 'Became clients', value: countOf('converted'), color: 'var(--color-gold)' }
+  ];
   return (
     <>
       <div className="mb-6">
@@ -94,11 +102,12 @@ export function CommandCenterView({ d }: { d: CCData }) {
           <h2 className="text-base font-semibold">Conversion</h2>
           <div className="mt-3 flex flex-1 items-center gap-4">
             <ul className="flex-1 space-y-2 text-xs text-muted">
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-gold" />Leads <b className="ml-auto text-text">{d.counts.prospects}</b></li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-muted" />Became clients <b className="ml-auto text-text">{d.counts.won}</b></li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-line-strong" />Open tasks <b className="ml-auto text-text">{d.counts.openTasks}</b></li>
+              {funnel.map((f) => (
+                <li key={f.key} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: f.color }} />{f.label} <b className="ml-auto text-text">{f.value}</b></li>
+              ))}
+              <li className="flex items-center gap-2 border-t border-line pt-2">Total leads <b className="ml-auto text-text">{d.counts.prospects}</b></li>
             </ul>
-            <Ring value={d.conversion} size={104} stroke={9} sub="of leads" />
+            <FunnelRing segments={funnel} total={d.counts.prospects} centre={d.conversion} sub="became clients" size={112} stroke={12} />
           </div>
           <div className="mt-4 flex gap-2">
             <Link href="/reports" className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-line-strong text-xs font-semibold hover:border-text">Open reports</Link>
