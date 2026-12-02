@@ -142,7 +142,8 @@ export async function approveApplication(formData: FormData) {
       email: application.email,
       full_name: application.full_name,
       role: 'staff',
-      is_active: false
+      is_active: false,
+      invitation_pending: true
     });
     if (profileError) throw new Error('Invitation sent, but the inactive staff profile could not be prepared. Contact the system administrator.');
 
@@ -156,7 +157,7 @@ export async function approveApplication(formData: FormData) {
     revalidatePath('/recruitment');
     revalidatePath('/staff');
     return withAuditWarning(
-      `Application approved. A secure account invitation was sent to ${application.email}. The account remains inactive until you activate it in Staff.`,
+      `Application approved. A secure invitation was sent to ${application.email}. Once they accept the invitation and set their personal password, their account activates automatically.`,
       await audit('approve_and_invite', 'staff_application', id, { email: application.email, user_id: invitation.user.id })
     );
   });
