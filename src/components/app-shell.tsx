@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ToastProvider } from './toast';
+import { createClient } from '@/lib/supabase/client';
 import { CommandPalette, type Command } from './command-palette';
 
 export type ShellAlert = { id: string; label: string; href: string; tone: 'red' | 'amber' | 'gold' };
@@ -187,47 +188,89 @@ function useOutsideClose(ref: React.RefObject<HTMLElement | null>, close: () => 
   }, [ref, close, active]);
 }
 
-function NotificationMenu({ alerts }: { alerts: ShellAlert[] }) {
+type ChatNotification = { id: string; title: string; body: string; created_at: string; read_at: string | null };
+
+function NotificationMenu({ alerts, userId }: { alerts: ShellAlert[]; userId: string }) {
   const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<ChatNotification[]>([]);
+  const [loading, setLoading] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   useOutsideClose(ref, () => setOpen(false), open);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    const load = async () => {
+      const { data } = await (supabase as any).from('chat_notifications')
+        .select('id,title,body,created_at,read_at')
+        .eq('recipient_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (active) { setItems((data ?? []) as ChatNotification[]); setLoading(false); }
+    };
+    void load();
+    const channel = supabase.channel('chat-notifications-' + userId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_notifications', filter: 'recipient_id=eq.' + userId },
+        (payload) => setItems((current) => [payload.new as ChatNotification, ...current].slice(0, 30)))
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [userId]);
+
+  const unread = items.filter((item) => !item.read_at).length;
+  async function openChat(item?: ChatNotification) {
+    if (item && !item.read_at) {
+      const supabase = createClient();
+      const now = new Date().toISOString();
+      const { error } = await (supabase as any).from('chat_notifications').update({ read_at: now }).eq('id', item.id);
+      if (!error) setItems((current) => current.map((x) => x.id === item.id ? { ...x, read_at: now } : x));
+    }
+    setOpen(false);
+    router.push('/chat');
+  }
   const dot = { red: 'bg-danger', amber: 'bg-warn', gold: 'bg-gold' };
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={`Notifications${alerts.length ? `, ${alerts.length} need attention` : ''}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen(!open)}
-        className="vc-roundbtn relative"
-      >
+      <button type="button" aria-label={`Notifications${unread ? `, ${unread} unread chat messages` : ''}`}
+        aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} className="vc-roundbtn relative">
         <Bell size={18} aria-hidden />
-        {alerts.length ? <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" aria-hidden /> : null}
+        {unread + alerts.length ? <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" aria-hidden /> : null}
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[6px] border border-line-strong bg-surface shadow-xl shadow-black/60">
-          <p className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Needs attention</p>
-          {alerts.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-muted">Nothing needs attention.</p>
-          ) : (
-            <ul className="max-h-80 overflow-y-auto">
-              {alerts.map((a) => (
-                <li key={a.id}>
-                  <Link href={a.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-start gap-3 border-b border-line/60 px-4 py-3 text-sm last:border-0 hover:bg-surface-2">
-                    <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', dot[a.tone])} aria-hidden />
-                    {a.label}
-                  </Link>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Notifications</p>
+            {unread ? <span className="text-[10px] font-medium text-gold">{unread} unread</span> : null}
+          </div>
+          {loading ? <p className="px-4 py-5 text-center text-xs text-muted">Loading notifications…</p> : null}
+          {!loading && items.length === 0 && alerts.length === 0 ? <p className="px-4 py-6 text-center text-sm text-muted">All caught up.</p> : null}
+          {items.length ? (
+            <ul className="max-h-72 overflow-y-auto">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <button type="button" role="menuitem" onClick={() => void openChat(item)}
+                    className={cn('flex w-full items-start gap-3 border-b border-line/60 px-4 py-3 text-left text-sm last:border-0 hover:bg-surface-2', !item.read_at && 'bg-gold/5')}>
+                    <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', item.read_at ? 'bg-line-strong' : 'bg-gold')} aria-hidden />
+                    <span className="min-w-0"><span className="block font-medium">{item.title}</span><span className="mt-0.5 block line-clamp-2 text-xs text-muted">{item.body}</span><span className="mt-1 block text-[10px] text-muted">{new Date(item.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}</span></span>
+                  </button>
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
+          {alerts.length ? (
+            <>
+              <p className="border-y border-line px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted">Needs attention</p>
+              <ul className="max-h-48 overflow-y-auto">
+                {alerts.map((a) => <li key={a.id}><Link href={a.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-start gap-3 border-b border-line/60 px-4 py-3 text-sm last:border-0 hover:bg-surface-2"><span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', dot[a.tone])} aria-hidden />{a.label}</Link></li>)}
+              </ul>
+            </>
+          ) : null}
+          <button type="button" onClick={() => void openChat()} className="w-full border-t border-line px-4 py-3 text-left text-xs font-medium text-gold hover:bg-surface-2">Open team chat</button>
         </div>
       ) : null}
     </div>
   );
 }
-
 function UserMenu({ fullName, email, role, logout }: { fullName: string; email: string; role: Role; logout: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -320,10 +363,11 @@ function QuickCreate({ role }: { role: Role }) {
   );
 }
 
-export function AppShell({ role, fullName, email, alerts, mustChangePassword = false, logout, children }: {
+export function AppShell({ role, fullName, email, userId, alerts, mustChangePassword = false, logout, children }: {
   role: Role;
   fullName: string;
   email: string;
+  userId: string;
   alerts: ShellAlert[];
   mustChangePassword?: boolean;
   logout: () => Promise<void>;
@@ -457,7 +501,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
             <button type="button" onClick={toggleTheme} aria-label={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"} className="vc-roundbtn">
               {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
             </button>
-            <NotificationMenu alerts={alerts} />
+            <NotificationMenu alerts={alerts} userId={userId} />
             <UserMenu fullName={fullName} email={email} role={role} logout={logout} />
           </div>
         </header>

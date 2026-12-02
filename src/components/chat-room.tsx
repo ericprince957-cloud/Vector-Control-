@@ -36,6 +36,8 @@ export function ChatRoom({ initial, me, canModerate }: {
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const latest = useRef(initial.at(-1)?.created_at ?? null);
+  const [actionMessageId, setActionMessageId] = useState<string | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { latest.current = messages.at(-1)?.created_at ?? latest.current; }, [messages]);
 
@@ -90,11 +92,14 @@ export function ChatRoom({ initial, me, canModerate }: {
     setMessages((m) => merge(m, [data as ChatMessage]));
   }
 
+  function clearHold() { if (holdTimer.current) clearTimeout(holdTimer.current); holdTimer.current = null; }
+
   async function remove(id: string) {
     const before = messages;
     setMessages((m) => m.filter((x) => x.id !== id));
     const { error } = await supabase.from('chat_messages').delete().eq('id', id);
     if (error) { setMessages(before); notify(false, 'Could not delete that message.'); }
+    else setActionMessageId(null);
   }
 
   let lastDay = '';
@@ -124,7 +129,8 @@ export function ChatRoom({ initial, me, canModerate }: {
             <div key={m.id}>
               {header ? <p className="my-3 text-center text-[11px] uppercase tracking-wider text-muted">{day}</p> : null}
               <div className={cn('group flex', mine ? 'justify-end' : 'justify-start')}>
-                <div className={cn('max-w-[85%] rounded-[8px] border px-3 py-2 sm:max-w-[70%]', mine ? 'border-gold/40 bg-gold/10' : 'border-line bg-surface-2')}>
+                <div className="relative max-w-[85%] sm:max-w-[70%]" onPointerDown={() => { if (mine || canModerate) { clearHold(); holdTimer.current = setTimeout(() => setActionMessageId(m.id), 550); } }} onPointerUp={clearHold} onPointerLeave={clearHold} onPointerCancel={clearHold} onContextMenu={(e) => { if (mine || canModerate) { e.preventDefault(); setActionMessageId(m.id); } }}>
+                <div className={cn('rounded-[8px] border px-3 py-2', mine ? 'border-gold/40 bg-gold/10' : 'border-line bg-surface-2')}>
                   {!mine ? (
                     <p className="mb-0.5 text-[11px] font-semibold text-gold">
                       {m.sender_name || 'Team member'}
@@ -133,13 +139,14 @@ export function ChatRoom({ initial, me, canModerate }: {
                   ) : null}
                   <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
                   <p className="mt-1 flex items-center justify-end gap-2 text-[10px] text-muted">
-                    {mine || canModerate ? (
-                      <button type="button" onClick={() => remove(m.id)} aria-label="Delete message" className="opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover:opacity-100">
-                        <Trash2 size={11} />
+                    {actionMessageId === m.id && (mine || canModerate) ? (
+                      <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => void remove(m.id)} aria-label="Delete message" className="inline-flex items-center gap-1 rounded bg-danger/10 px-2 py-1 text-danger hover:bg-danger/20">
+                        <Trash2 size={11} /> <span>Delete</span>
                       </button>
                     ) : null}
                     {timeFmt.format(new Date(m.created_at))}
                   </p>
+                </div>
                 </div>
               </div>
             </div>
