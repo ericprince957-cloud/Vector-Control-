@@ -17,7 +17,7 @@ type Rel<T> = T | T[] | null;
 type Entry = {
   id: string; staff_id: string; client_name: string | null; deal_title: string | null;
   eligible_amount: number; commission_rate: number; commission_amount: number;
-  status: 'pending' | 'approved' | 'paid' | 'void'; created_at: string; payout_reference: string | null;
+  status: 'pending' | 'approved' | 'paid' | 'void'; created_at: string; payout_reference: string | null; payout_receipt_path: string | null;
   staff: Rel<{ full_name: string | null; email: string }>;
 };
 type SP = { status?: string; staff?: string; page?: string };
@@ -31,7 +31,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
   const page = pageParam(sp.page);
   const [from, to] = rangeFor(page);
 
-  const cols = 'id, staff_id, client_name, deal_title, eligible_amount, commission_rate, commission_amount, status, created_at, payout_reference, staff:profiles!commission_entries_staff_id_fkey(full_name,email)';
+  const cols = 'id, staff_id, client_name, deal_title, eligible_amount, commission_rate, commission_amount, status, created_at, payout_reference, payout_receipt_path, staff:profiles!commission_entries_staff_id_fkey(full_name,email)';
   let list = supabase.from('commission_entries').select(cols, { count: 'exact' }).order('created_at', { ascending: false });
   let all = supabase.from('commission_entries').select(cols);
   // Staff only ever see their own ledger (RLS enforces it too).
@@ -91,6 +91,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                     >
                       <input type="hidden" name="staff_id" value={staffId} />
                       <Input name="payout_reference" required aria-label="Payout reference" placeholder="Bank transfer reference" className="sm:w-56" />
+                      <input name="payout_proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required aria-label="Transfer proof" className="max-w-56 text-xs" />
                       <Button type="submit">Record payout</Button>
                     </ActionForm>
                   ) : null}
@@ -130,7 +131,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                     <TD className="tabular-nums">{formatNGN(e.eligible_amount)}</TD>
                     <TD>{Number(e.commission_rate)}%</TD>
                     <TD className={`tabular-nums font-medium ${Number(e.commission_amount) < 0 ? 'text-danger' : ''}`}>{formatNGN(e.commission_amount)}</TD>
-                    <TD><Badge tone={commissionTone[e.status]}>{e.status}</Badge>{e.payout_reference ? <p className="mt-1 max-w-32 truncate text-[10px] text-muted">{e.payout_reference}</p> : null}</TD>
+                    <TD><Badge tone={commissionTone[e.status]}>{e.status}</Badge>{e.payout_reference ? <p className="mt-1 max-w-32 truncate text-[10px] text-muted">{e.payout_reference}</p> : null}{e.payout_receipt_path ? <p className="mt-1 text-[10px] text-gold">Proof attached</p> : null}</TD>
                     <TD className="whitespace-nowrap text-xs text-muted">{formatDate(e.created_at)}</TD>
                     {isFounder ? (
                       <TD>
