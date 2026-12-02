@@ -38,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       role={profile.role}
       fullName={profile.full_name || profile.email}
       email={profile.email}
+      userId={profile.id}
       alerts={alerts}
       mustChangePassword={mustChangePassword}
       logout={logout}

@@ -5,6 +5,7 @@ import { Card, CardHeader, StatCard, EmptyState, Badge, ErrorState } from '@/com
 import { PageHeader } from '@/components/page-header';
 import { label } from '@/lib/constants';
 import { leadTone } from '@/lib/ui-helpers';
+import { InstallApp } from '@/components/pwa';
 
 type Profile = { id: string; full_name: string | null; email: string };
 
@@ -126,6 +127,11 @@ export async function StaffHome({ profile }: { profile: Profile }) {
               ))}
             </ul>
           )}
+        </Card>
+
+        <Card className="min-w-0 flex-[1_1_320px] overflow-hidden">
+          <CardHeader title="Install Vector Control" subtitle="Keep your staff workspace one tap away" />
+          <div className="px-4 pb-4"><InstallApp /></div>
         </Card>
 
         <Card className="min-w-0 flex-[1_1_320px] overflow-hidden">
