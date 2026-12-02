@@ -17,12 +17,13 @@ export default async function StaffPage() {
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
 
-  const [{ data: staff }, { data: tasks }, { data: deals }, { data: outreach }, { data: logs }] = await Promise.all([
+  const [{ data: staff }, { data: tasks }, { data: deals }, { data: outreach }, { data: logs }, { data: bankAccounts }] = await Promise.all([
     supabase.from('profiles').select('*').order('created_at'),
     supabase.from('tasks').select('assigned_to, status, due_at'),
     supabase.from('deals').select('assigned_to, status'),
     supabase.from('outreach_activities').select('created_by'),
-    supabase.from('audit_logs').select('actor_id, created_at').order('created_at', { ascending: false }).limit(500)
+    supabase.from('audit_logs').select('actor_id, created_at').order('created_at', { ascending: false }).limit(500),
+    supabase.from('staff_bank_accounts').select('user_id, bank_name, account_name, account_number, updated_at')
   ]);
 
   const list = staff ?? [];
