@@ -20,8 +20,8 @@ export async function inviteStaff(formData: FormData) {
     if (!['admin', 'staff'].includes(role)) throw new Error('Invalid role');
 
     const admin = await createAdminClient();
-    const appUrl = process.env.STAFF_PORTAL_URL;
-    if (!appUrl) throw new Error('Server not configured: NEXT_PUBLIC_APP_URL is missing');
+    const appUrl = process.env.STAFF_PORTAL_URL || process.env.NEXT_PUBLIC_APP_URL;
+    if (!appUrl) throw new Error('Server configuration is missing STAFF_PORTAL_URL');
     const redirectTo = new URL('/auth/callback?next=%2Fset-password', appUrl).toString();
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
@@ -35,10 +35,9 @@ export async function inviteStaff(formData: FormData) {
       const { error: pwErr } = await admin.auth.admin.updateUserById(data.user.id, {
         user_metadata: { full_name: fullName || email.split('@')[0], invitation_source: 'vector_control' }
       });
-      if (pwErr) throw new Error('Invitation sent, but the default password could not be set: ' + pwErr.message);
+      if (pwErr) throw new Error('Invitation sent, but the invite profile metadata could not be saved: ' + pwErr.message);
 
-      // New accounts default to inactive staff; the founder explicitly assigns
-      // the role and activates the account here.
+      // Create an inactive profile marked for secure self-service invitation acceptance.
       const { error: upErr } = await admin.from('profiles').upsert({
         id: data.user.id,
         email,
