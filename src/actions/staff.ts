@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
-import { DEFAULT_STAFF_PASSWORD } from '@/lib/constants';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
 
 /**
@@ -21,7 +20,7 @@ export async function inviteStaff(formData: FormData) {
     if (!['admin', 'staff'].includes(role)) throw new Error('Invalid role');
 
     const admin = await createAdminClient();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const appUrl = process.env.STAFF_PORTAL_URL;
     if (!appUrl) throw new Error('Server not configured: NEXT_PUBLIC_APP_URL is missing');
     const redirectTo = new URL('/auth/callback?next=%2Fset-password', appUrl).toString();
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
@@ -34,9 +33,7 @@ export async function inviteStaff(formData: FormData) {
       // Give the account the temporary default password, confirmed and flagged so a
       // "change your password" banner shows until they set their own.
       const { error: pwErr } = await admin.auth.admin.updateUserById(data.user.id, {
-        password: DEFAULT_STAFF_PASSWORD,
-        email_confirm: true,
-        user_metadata: { full_name: fullName || email.split('@')[0], must_change_password: true }
+        user_metadata: { full_name: fullName || email.split('@')[0], invitation_source: 'vector_control' }
       });
       if (pwErr) throw new Error('Invitation sent, but the default password could not be set: ' + pwErr.message);
 
@@ -47,12 +44,13 @@ export async function inviteStaff(formData: FormData) {
         email,
         full_name: fullName || email.split('@')[0],
         role,
-        is_active: false
+        is_active: false,
+        invitation_pending: true
       });
       if (upErr) throw new Error('Invitation sent, but the profile could not be created: ' + upErr.message);
     }
     revalidatePath('/staff');
-    return withAuditWarning(`Invitation sent to ${email} (${role}). Their temporary password is ${DEFAULT_STAFF_PASSWORD}; they must change it on first login. The account stays inactive until you activate it.`, await audit('invite', 'staff', data.user?.id, { email, role, by: founder.id }));
+    return withAuditWarning(`Secure invitation sent to ${email} (${role}). They create their own password from the invitation link, and their account activates automatically after acceptance.`, await audit('invite', 'staff', data.user?.id, { email, role, by: founder.id }));
   });
 }
 
@@ -75,7 +73,7 @@ export async function updateStaffMember(formData: FormData) {
       if (!['admin', 'staff', 'founder'].includes(role)) throw new Error('Invalid role');
       updates.role = role;
     }
-    if (isActive !== null) updates.is_active = isActive === 'true';
+    if (isActive !== null) { updates.is_active = isActive === 'true'; updates.invitation_pending = false; }
     if (fullName) updates.full_name = fullName;
     if (Object.keys(updates).length === 0) throw new Error('Nothing to update');
 
