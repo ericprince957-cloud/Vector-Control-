@@ -243,7 +243,7 @@ function NotificationMenu({ alerts, userId }: { alerts: ShellAlert[]; userId: st
             {unread ? <span className="text-[10px] font-medium text-gold">{unread} unread</span> : null}
           </div>
           {loading ? <p className="px-4 py-5 text-center text-xs text-muted">Loading notifications…</p> : null}
-          {!loading && items.length === 0 && alerts.length === 0 ? <p className="px-4 py-6 text-center text-sm text-muted">You're all caught up.</p> : null}
+          {!loading && items.length === 0 && alerts.length === 0 ? <p className="px-4 py-6 text-center text-sm text-muted">All caught up.</p> : null}
           {items.length ? (
             <ul className="max-h-72 overflow-y-auto">
               {items.map((item) => (
