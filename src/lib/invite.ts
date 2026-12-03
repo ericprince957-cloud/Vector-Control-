@@ -32,11 +32,13 @@ export async function inviteWithDefaultPassword(admin: SupabaseClient, input: In
     data: { full_name: input.fullName, source: input.source }
   });
   if (error || !data.user) {
-    throw new Error(
-      error?.message.toLowerCase().includes('already')
-        ? 'A user with this email already exists'
-        : 'The invitation email could not be sent. Check Supabase Auth email configuration and try again.'
-    );
+    const msg = (error?.message ?? '').toLowerCase();
+    const status = (error as { status?: number } | null)?.status;
+    if (msg.includes('already')) throw new Error('A user with this email already exists');
+    if (status === 429 || msg.includes('rate limit')) {
+      throw new Error('Supabase email limit reached. Its built-in mailer only sends a few emails per hour. Wait about an hour and try again, or connect your own email service (SMTP) in Supabase under Authentication, Emails, SMTP Settings to remove the limit.');
+    }
+    throw new Error('The invitation email could not be sent: ' + (error?.message || 'unknown error'));
   }
   const userId = data.user.id;
 
