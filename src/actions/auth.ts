@@ -2,7 +2,8 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { DEFAULT_PASSWORD } from '@/lib/invite';
 
 export async function login(formData: FormData) {
   const supabase = await createClient();
@@ -15,20 +16,28 @@ export async function login(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profileRecord } = await supabase
     .from('profiles')
-    .select('is_active')
+    .select('is_active, invitation_pending, must_change_password')
     .eq('id', user?.id ?? '')
     .maybeSingle();
 
   // Keep this narrow runtime shape explicit: the query can return no profile
   // during auth bootstrap, and no caller should infer access from user metadata.
-  const profile = profileRecord as { is_active: boolean } | null;
+  const profile = profileRecord as { is_active: boolean; invitation_pending?: boolean; must_change_password?: boolean } | null;
 
   if (!profile) {
     await supabase.auth.signOut();
     redirect('/login?error=' + encodeURIComponent('No staff profile exists for this account'));
   }
+  if (profile.invitation_pending) {
+    await supabase.auth.signOut();
+    redirect('/login?error=' + encodeURIComponent('Accept the invitation in your email first, then sign in here.'));
+  }
   if (!profile.is_active) {
     redirect('/access-denied');
+  }
+  // First login with the temporary password: they must choose their own before anything else.
+  if (profile.must_change_password) {
+    redirect('/change-password');
   }
 
   redirect('/overview');
@@ -61,5 +70,31 @@ export async function updatePassword(formData: FormData) {
 
   const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
   if (error) redirect('/reset-password?error=' + encodeURIComponent('Could not update password'));
+  redirect('/overview');
+}
+
+/**
+ * First-login password change. The temporary password cannot be reused, and the
+ * "must change" flag is cleared server-side only after the new password is saved.
+ */
+export async function changeFirstPassword(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const password = String(formData.get('password') ?? '');
+  const confirm = String(formData.get('confirm') ?? '');
+  const fail = (m: string): never => redirect('/change-password?error=' + encodeURIComponent(m));
+  if (password.length < 8) fail('Password must be at least 8 characters');
+  if (password !== confirm) fail('Passwords do not match');
+  if (password === DEFAULT_PASSWORD) fail('Choose a different password. The temporary password cannot be reused.');
+
+  const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
+  if (error) fail('Could not update your password. Try a stronger one.');
+
+  const admin = await createAdminClient();
+  const { error: flagError } = await admin.from('profiles').update({ must_change_password: false }).eq('id', user.id);
+  if (flagError) fail('Password saved, but we could not finish setup. Please try again.');
+
   redirect('/overview');
 }

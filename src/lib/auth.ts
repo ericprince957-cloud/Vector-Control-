@@ -7,6 +7,7 @@ export type Profile = {
   full_name: string;
   role: 'founder' | 'admin' | 'staff';
   is_active: boolean;
+  must_change_password?: boolean;
 };
 
 /**
@@ -21,7 +22,7 @@ export async function getProfile(): Promise<Profile | null> {
 
   const { data } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, is_active')
+    .select('id, email, full_name, role, is_active, must_change_password')
     .eq('id', user.id)
     .single();
 
@@ -33,6 +34,8 @@ export async function requireProfile(): Promise<Profile> {
   const profile = await getProfile();
   if (!profile) redirect('/login');
   if (!profile.is_active) redirect('/access-denied');
+  // First login with the temporary password: nothing else is reachable until it is replaced.
+  if (profile.must_change_password) redirect('/change-password');
   return profile;
 }
 

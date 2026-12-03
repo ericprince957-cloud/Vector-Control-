@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, withAuditWarning } from './helpers';
+import { inviteWithDefaultPassword, DEFAULT_PASSWORD } from '@/lib/invite';
 
 const applicationSchema = z.object({
   full_name: z.string().trim().min(2).max(160),
@@ -123,29 +124,17 @@ export async function approveApplication(formData: FormData) {
     if (lookupError || !application) throw new Error('Could not find this application');
     if (application.status === 'approved') throw new Error('This application has already been approved');
 
-    const appUrl = process.env.STAFF_PORTAL_URL;
-    if (!appUrl) throw new Error('Server configuration is missing STAFF_PORTAL_URL');
-    const redirectTo = new URL('/auth/callback?next=%2Fset-password', appUrl).toString();
-
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(application.email, {
-      redirectTo,
-      data: { full_name: application.full_name, source: 'careers_application' }
-    });
-    if (inviteError || !invitation.user) {
-      throw new Error(inviteError?.message.includes('already') 
-        ? 'An account already exists for this email. Review the existing staff account before approving this application.'
-        : 'The invitation email could not be sent. Check Supabase Auth email configuration and try again.');
-    }
-
-    const { error: profileError } = await admin.from('profiles').upsert({
-      id: invitation.user.id,
+    const invitedUser = await inviteWithDefaultPassword(admin, {
       email: application.email,
-      full_name: application.full_name,
+      fullName: application.full_name,
       role: 'staff',
-      is_active: false,
-      invitation_pending: true
+      source: 'careers_application'
+    }).catch((e: unknown) => {
+      const m = e instanceof Error ? e.message : '';
+      throw new Error(m.includes('already exists')
+        ? 'An account already exists for this email. Review the existing staff account before approving this application.'
+        : m || 'The invitation could not be sent.');
     });
-    if (profileError) throw new Error('Invitation sent, but the inactive staff profile could not be prepared. Contact the system administrator.');
 
     const { error: updateError } = await admin.from('staff_applications').update({
       status: 'approved',
@@ -157,8 +146,8 @@ export async function approveApplication(formData: FormData) {
     revalidatePath('/recruitment');
     revalidatePath('/staff');
     return withAuditWarning(
-      `Application approved. A secure invitation was sent to ${application.email}. Once they accept the invitation and set their personal password, their account activates automatically.`,
-      await audit('approve_and_invite', 'staff_application', id, { email: application.email, user_id: invitation.user.id })
+      `Application approved. An invitation was sent to ${application.email}. When they accept it from their email the account activates, and they sign in with the temporary password ${DEFAULT_PASSWORD} and must then create their own password.`,
+      await audit('approve_and_invite', 'staff_application', id, { email: application.email, user_id: invitedUser.id })
     );
   });
 }

@@ -8,6 +8,9 @@ export async function runAction(fn: (profile: Awaited<ReturnType<typeof requireP
     const message = await fn(profile);
     return { ok: true, message: message || 'Saved successfully' };
   } catch (err) {
+    if (err && typeof err === 'object' && 'digest' in err && String((err as { digest: unknown }).digest).startsWith('NEXT_REDIRECT')) {
+      return { ok: false, message: 'Please finish signing in first (change your temporary password).' };
+    }
     const message = err instanceof Error ? err.message : 'Something went wrong';
     // Safe error messages: never leak database internals to the UI
     const safe = /duplicate key|unique/i.test(message)

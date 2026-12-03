@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
+import { inviteWithDefaultPassword, DEFAULT_PASSWORD } from '@/lib/invite';
 
 /**
  * Staff invitation — founder only, verified server-side. Privileged profile
@@ -20,36 +21,14 @@ export async function inviteStaff(formData: FormData) {
     if (!['admin', 'staff'].includes(role)) throw new Error('Invalid role');
 
     const admin = await createAdminClient();
-    const appUrl = process.env.STAFF_PORTAL_URL || process.env.NEXT_PUBLIC_APP_URL;
-    if (!appUrl) throw new Error('Server configuration is missing STAFF_PORTAL_URL');
-    const redirectTo = new URL('/auth/callback?next=%2Fset-password', appUrl).toString();
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo,
-      data: { full_name: fullName || email.split('@')[0] }
+    const user = await inviteWithDefaultPassword(admin, {
+      email,
+      fullName: fullName || email.split('@')[0],
+      role: role as 'staff' | 'admin',
+      source: 'vector_control'
     });
-    if (error) throw new Error(error.message.includes('already') ? 'A user with this email already exists' : 'Invitation failed — check that SUPABASE_SERVICE_ROLE_KEY is configured on the server');
-
-    if (data.user) {
-      // Give the account the temporary default password, confirmed and flagged so a
-      // "change your password" banner shows until they set their own.
-      const { error: pwErr } = await admin.auth.admin.updateUserById(data.user.id, {
-        user_metadata: { full_name: fullName || email.split('@')[0], invitation_source: 'vector_control' }
-      });
-      if (pwErr) throw new Error('Invitation sent, but the invite profile metadata could not be saved: ' + pwErr.message);
-
-      // Create an inactive profile marked for secure self-service invitation acceptance.
-      const { error: upErr } = await admin.from('profiles').upsert({
-        id: data.user.id,
-        email,
-        full_name: fullName || email.split('@')[0],
-        role,
-        is_active: false,
-        invitation_pending: true
-      });
-      if (upErr) throw new Error('Invitation sent, but the profile could not be created: ' + upErr.message);
-    }
     revalidatePath('/staff');
-    return withAuditWarning(`Secure invitation sent to ${email} (${role}). They create their own password from the invitation link, and their account activates automatically after acceptance.`, await audit('invite', 'staff', data.user?.id, { email, role, by: founder.id }));
+    return withAuditWarning(`Invitation sent to ${email} (${role}). When they accept it from their email, the account activates and they sign in with the temporary password ${DEFAULT_PASSWORD}, then must create their own password.`, await audit('invite', 'staff', user.id, { email, role, by: founder.id }));
   });
 }
 

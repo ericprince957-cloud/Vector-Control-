@@ -1,0 +1,66 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/**
+ * Temporary password given to every newly invited person. It only works after they accept the
+ * invitation from their email (the account is inactive until then) and the app forces them to
+ * replace it on first login.
+ */
+export const DEFAULT_PASSWORD = '1234567';
+
+type InviteInput = {
+  email: string;
+  fullName: string;
+  role: 'staff' | 'admin';
+  source: string;
+};
+
+/**
+ * Invites someone by email and prepares their account:
+ *  - the invitation email is sent (accepting it activates the account),
+ *  - the temporary password is set,
+ *  - the profile is inactive + invitation_pending + must_change_password until they accept and
+ *    then change the password.
+ * If any step fails after the auth user exists, the user is removed again so the invite can be retried.
+ */
+export async function inviteWithDefaultPassword(admin: SupabaseClient, input: InviteInput) {
+  const appUrl = process.env.STAFF_PORTAL_URL || process.env.NEXT_PUBLIC_APP_URL;
+  if (!appUrl) throw new Error('Server configuration is missing STAFF_PORTAL_URL');
+  const redirectTo = new URL('/auth/callback?next=%2Faccept-invitation', appUrl).toString();
+
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(input.email, {
+    redirectTo,
+    data: { full_name: input.fullName, source: input.source }
+  });
+  if (error || !data.user) {
+    throw new Error(
+      error?.message.toLowerCase().includes('already')
+        ? 'A user with this email already exists'
+        : 'The invitation email could not be sent. Check Supabase Auth email configuration and try again.'
+    );
+  }
+  const userId = data.user.id;
+
+  const rollback = async () => { await admin.auth.admin.deleteUser(userId).catch(() => undefined); };
+
+  const { error: pwErr } = await admin.auth.admin.updateUserById(userId, { password: DEFAULT_PASSWORD });
+  if (pwErr) {
+    await rollback();
+    throw new Error('Could not set the temporary password: ' + pwErr.message);
+  }
+
+  const { error: profileErr } = await admin.from('profiles').upsert({
+    id: userId,
+    email: input.email,
+    full_name: input.fullName,
+    role: input.role,
+    is_active: false,
+    invitation_pending: true,
+    must_change_password: true
+  });
+  if (profileErr) {
+    await rollback();
+    throw new Error('Could not prepare the staff profile: ' + profileErr.message);
+  }
+
+  return data.user;
+}

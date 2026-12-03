@@ -108,7 +108,7 @@ export default async function StaffPage() {
         <div className="rounded-xl border border-dashed border-line-strong bg-surface px-5 py-12 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gold/10 text-gold"><UserRoundPlus size={22} /></div>
           <h3 className="text-sm font-semibold text-text">Your first team member starts here</h3>
-          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-muted">Invite a trusted teammate. Once they accept the secure invitation and set a password, their account activates automatically.</p>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-muted">Invite a trusted teammate. Once they accept the invitation, their account activates. They sign in with the temporary password 1234567 and must create their own.</p>
           <div className="mt-4"><InviteStaffDialog action={inviteStaff} /></div>
         </div>
       ) : (

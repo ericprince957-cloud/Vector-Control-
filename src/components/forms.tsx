@@ -269,7 +269,7 @@ export function InviteStaffDialog({ action }: { action: Action }) {
   return (
     <FormDialog
       title="Invite staff member"
-      description="They get an invitation email and can sign in with the temporary password 1234567; a banner tells them to change it immediately. Their account stays inactive until you activate it."
+      description="They get an invitation email. When they accept it, their account activates and they sign in with the temporary password 1234567, then must create their own password before using anything."
       triggerLabel="Invite staff"
       action={action}
       submitLabel="Send invitation"

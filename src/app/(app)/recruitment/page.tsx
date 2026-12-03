@@ -34,7 +34,7 @@ export default async function RecruitmentPage() {
 
   return (
     <>
-      <PageHeader title="Recruitment" description="Review applicants for the Sales Representative role. Approvals send secure account invitations." />
+      <PageHeader title="Recruitment" description="Review applicants for the Sales Representative role. Approving sends an invitation. After they accept it they sign in with the temporary password 1234567 and must create their own." />
       {error ? <p role="alert" className="mb-4 rounded border border-danger/40 p-3 text-sm text-danger">Could not load applications. Check the recruitment table permissions.</p> : null}
       <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {counts.map((item) => <div key={item.status} className="rounded-[5px] border border-line bg-surface p-3"><p className="text-[10px] uppercase tracking-wider text-muted">{item.status.replace('_', ' ')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{item.count}</p></div>)}
