@@ -5,6 +5,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PUBLIC_PATHS = ['/login', '/reset-password', '/set-password', '/auth', '/careers'];
 
 export async function middleware(request: NextRequest) {
+  // Meta must reach the WhatsApp webhook without a Supabase login session.
+  if (request.nextUrl.pathname === '/api/webhooks/whatsapp') {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
