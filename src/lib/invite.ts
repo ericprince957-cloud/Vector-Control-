@@ -44,12 +44,7 @@ export async function inviteWithDefaultPassword(admin: SupabaseClient, input: In
 
   const rollback = async () => { await admin.auth.admin.deleteUser(userId).catch(() => undefined); };
 
-  const { error: pwErr } = await admin.auth.admin.updateUserById(userId, { password: DEFAULT_PASSWORD });
-  if (pwErr) {
-    await rollback();
-    throw new Error('Could not set the temporary password: ' + pwErr.message);
-  }
-
+  // Profile first (the password function only acts on an invited, inactive, unconfirmed account).
   const { error: profileErr } = await admin.from('profiles').upsert({
     id: userId,
     email: input.email,
@@ -62,6 +57,15 @@ export async function inviteWithDefaultPassword(admin: SupabaseClient, input: In
   if (profileErr) {
     await rollback();
     throw new Error('Could not prepare the staff profile: ' + profileErr.message);
+  }
+
+  // NOTE: do NOT use auth.admin.updateUserById({ password }) here. It wipes the pending invitation
+  // token, so the link in the email would arrive already dead. This database function only touches
+  // the password hash and leaves the invitation intact.
+  const { data: pwSet, error: pwErr } = await admin.rpc('set_initial_password', { p_user: userId, p_password: DEFAULT_PASSWORD });
+  if (pwErr || pwSet !== true) {
+    await rollback();
+    throw new Error('Could not set the temporary password' + (pwErr ? ': ' + pwErr.message : ''));
   }
 
   return data.user;
