@@ -7,8 +7,8 @@ import { DEFAULT_PASSWORD } from '@/lib/invite';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; accepted?: string }> }) {
-  const { error, message, accepted } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; accepted?: string; next?: string }> }) {
+  const { error, message, accepted, next } = await searchParams;
 
   return (
     <AuthFrame title="Sign in" subtitle="Use your Vector Codes staff account.">
@@ -18,6 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {accepted ? <Notice>Invitation accepted. Sign in with your email and the temporary password <b>{DEFAULT_PASSWORD}</b>. You will be asked to create your own password straight away.</Notice> : null}
 
         <form action={login} className="space-y-4">
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@vectorcodes.com" /></Field>
           <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
           <SubmitButton className="w-full" pendingLabel="Signing in…">Sign in</SubmitButton>

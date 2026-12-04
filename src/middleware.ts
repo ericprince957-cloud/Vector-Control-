@@ -38,7 +38,10 @@ export async function middleware(request: NextRequest) {
   // Unauthenticated users may only see public paths.
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
+    const wanted = request.nextUrl.pathname + request.nextUrl.search;
     url.pathname = '/login';
+    url.search = '';
+    if (wanted !== '/' && wanted.startsWith('/') && !wanted.startsWith('//')) url.searchParams.set('next', wanted);
     return NextResponse.redirect(url);
   }
 

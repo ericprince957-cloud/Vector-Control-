@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Send, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from './toast';
+import { notifyChatEmails } from '@/actions/chat';
 import { cn } from '@/lib/utils';
 
 export type ChatMessage = { id: string; sender_id: string; sender_name: string; sender_role: string; body: string; created_at: string };
@@ -88,6 +89,8 @@ export function ChatRoom({ initial, me, canModerate }: {
     setText('');
     stick.current = true;
     setMessages((m) => merge(m, [data as ChatMessage]));
+    // The database has queued an email for every teammate; send them now. Chat never waits on it.
+    void notifyChatEmails().catch(() => undefined);
   }
 
   async function remove(id: string) {

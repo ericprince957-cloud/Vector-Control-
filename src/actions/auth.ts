@@ -40,7 +40,8 @@ export async function login(formData: FormData) {
     redirect('/change-password');
   }
 
-  redirect('/overview');
+  const next = String(formData.get('next') ?? '');
+  redirect(next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') ? next : '/overview');
 }
 
 export async function logout() {
