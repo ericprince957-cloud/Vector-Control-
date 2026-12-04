@@ -36,7 +36,7 @@ export default async function OverviewPage() {
   const supabase = await createClient();
 
   const empty = Promise.resolve({ data: null as null, error: null });
-  const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes, balanceRes] = await Promise.all([
+  const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes, balanceRes, teamRes] = await Promise.all([
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
     supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').order('created_at', { ascending: false }),
@@ -52,7 +52,9 @@ export default async function OverviewPage() {
       ? supabase.from('audit_logs').select('id, action, entity_type, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)').order('created_at', { ascending: false }).limit(8)
       : supabase.from('outreach_activities').select('id, channel, outcome, contacted_at, lead_name').order('contacted_at', { ascending: false }).limit(8),
     // Single source of truth: completed project value - expenses (see migration 0023).
-    supabase.from('business_balance' as never).select('balance').maybeSingle()
+    supabase.from('business_balance' as never).select('balance').maybeSingle(),
+    // Team headcount (founder/admin can read all profiles; RLS decides).
+    supabase.from('profiles').select('id, role, is_active').neq('role', 'founder')
   ]);
 
   const loadError = [prospectsRes.error, dealsRes.error, tasksRes.error, projectsRes.error].find(Boolean);
@@ -67,6 +69,9 @@ export default async function OverviewPage() {
   const tasks = tasksRes.data ?? [];
   const projects = projectsRes.data ?? [];
   const liveClientCount = liveClientsRes.count ?? 0;
+  const team = teamRes.data ?? [];
+  const staffCount = team.filter((m) => m.role === 'staff' && m.is_active).length;
+  const staffPending = team.filter((m) => !m.is_active).length;
 
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
@@ -144,7 +149,7 @@ export default async function OverviewPage() {
     roleLabel: isFounder ? 'Founder · Command center' : 'Admin · Command center',
     balance: availableBalance,
     counts: {
-      activeDeals: activeDeals.length, liveClients: liveClientCount, projectsTotal: projects.length,
+      activeDeals: activeDeals.length, liveClients: liveClientCount, staff: staffCount, staffPending, staffHref: isFounder ? '/staff' : null, projectsTotal: projects.length,
       projectsActive: activeProjects.length, projectsDone: completedProjects.length,
       prospects: prospects.length, won: convertedLeads, openTasks: openTasks.length
     },

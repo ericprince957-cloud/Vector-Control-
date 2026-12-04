@@ -15,7 +15,7 @@ export type CCData = {
   dateText: string;
   roleLabel: string;
   balance: number;
-  counts: { activeDeals: number; liveClients: number; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
+  counts: { activeDeals: number; liveClients: number; staff: number; staffPending: number; staffHref: string | null; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
   conversion: number;
   monthly: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[];
   pipeline: { name: string; value: number }[];
@@ -74,6 +74,21 @@ export function CommandCenterView({ d }: { d: CCData }) {
               <p className="vc-num text-[34px] font-semibold leading-none">{d.counts.liveClients}</p>
               <p className="vc-muted mt-1 text-[11px]">live clients</p>
             </div>
+            {(() => {
+              const inner = (
+                <>
+                  <p className="vc-num text-[34px] font-semibold leading-none">{d.counts.staff}</p>
+                  <p className="vc-muted mt-1 flex items-center gap-1 text-[11px]">
+                    {d.counts.staff === 1 ? 'staff member' : 'staff'}
+                    {d.counts.staffPending ? <span> · {d.counts.staffPending} awaiting invite</span> : null}
+                    {d.counts.staffHref ? <ArrowUpRight size={11} aria-hidden /> : null}
+                  </p>
+                </>
+              );
+              return d.counts.staffHref
+                ? <Link href={d.counts.staffHref} aria-label={`${d.counts.staff} staff. Open the team page`} className="rounded-xl transition-colors hover:bg-white/10 -m-2 p-2">{inner}</Link>
+                : <div>{inner}</div>;
+            })()}
             <div className="ml-auto text-right">
               <p className="vc-muted text-[11px]">Available balance</p>
               <p className="vc-num text-lg font-semibold">{formatNGN(d.balance)}</p>
