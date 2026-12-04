@@ -1,4 +1,6 @@
+import { after } from 'next/server';
 import { requireProfile } from '@/lib/auth';
+import { notifyOverdueTasksThrottled } from '@/lib/overdue-tasks';
 import { createClient } from '@/lib/supabase/server';
 import { logout } from '@/actions/auth';
 import { AppShell, type ShellAlert } from '@/components/app-shell';
@@ -28,6 +30,9 @@ async function loadAlerts(role: string): Promise<ShellAlert[]> {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
+  // Whenever anyone uses the app, check (at most every 5 min) for tasks that just went overdue and
+  // email the founder. Runs after the response is sent, so pages are never slowed down.
+  after(() => notifyOverdueTasksThrottled());
   const alerts = await loadAlerts(profile.role);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
