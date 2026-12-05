@@ -21,7 +21,7 @@ export default async function ResetPasswordPage({
       title={user ? 'Set a new password' : 'Verify your reset code'}
       subtitle={user
         ? 'Choose a strong password of at least 8 characters.'
-        : 'Enter the six-digit code sent to your staff email address.'}
+        : 'Enter the eight-digit code sent to your staff email address.'}
     >
       <div className="space-y-4">
         {error ? <Notice tone="danger">{error}</Notice> : null}
@@ -37,8 +37,8 @@ export default async function ResetPasswordPage({
             <Field label="Staff email">
               <Input name="email" type="email" required defaultValue={email} autoComplete="email" placeholder="you@vectorcodes.com" />
             </Field>
-            <Field label="Six-digit reset code">
-              <Input name="token" type="text" required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="one-time-code" placeholder="123456" />
+            <Field label="Eight-digit reset code">
+              <Input name="token" type="text" required inputMode="numeric" pattern="[0-9]{8}" minLength={8} maxLength={8} autoComplete="one-time-code" placeholder="12345678" />
             </Field>
             <SubmitButton className="w-full" pendingLabel="Verifying…">Verify code</SubmitButton>
           </form>
