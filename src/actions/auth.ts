@@ -75,7 +75,17 @@ export async function requestPasswordReset(formData: FormData) {
   const host = headerList.get('x-forwarded-host') ?? headerList.get('host') ?? 'localhost:3000';
   const proto = headerList.get('x-forwarded-proto') ?? 'http';
   const base = appUrl || `${proto}://${host}`;
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {\n    redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset link.'));\n  }\n\n  // This app uses Supabase SSR with the PKCE flow. The callback route must\n  // exchange the one-time code and store the session in secure cookies before\n  // the reset page can call updateUser().\n  const redirectTo = `${base}/auth/callback?next=${encodeURIComponent('/reset-password')}`;\n  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });\n  if (error) {\n    redirect('/login?error=' + encodeURIComponent('We could not send the reset email right now. Please try again or contact the founder.'));\n  }
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset link.'));
+  }
+
+  // Exchange Supabase's one-time PKCE code in the callback before updating the password.
+  const redirectTo = `${base}/auth/callback?next=${encodeURIComponent('/reset-password')}`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) {
+    redirect('/login?error=' + encodeURIComponent('We could not send the reset email right now. Please try again or contact the founder.'));
+  }
   redirect('/login?message=' + encodeURIComponent('If the email exists, a reset link has been sent'));
 }
 
