@@ -116,6 +116,17 @@ export async function updatePassword(formData: FormData) {
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect('/reset-password?error=' + encodeURIComponent('Could not update password. Please try again.'));
+
+  // Keep the staff profile's first-login flag in sync with the successful Auth password update.
+  const admin = await createAdminClient();
+  const { error: profileError } = await admin
+    .from('profiles')
+    .update({ must_change_password: false })
+    .eq('id', user.id);
+  if (profileError) {
+    redirect('/reset-password?error=' + encodeURIComponent('Your password was changed, but account setup needs the founder’s help. Please contact the founder before signing out.'));
+  }
+
   redirect('/overview');
 }
 
