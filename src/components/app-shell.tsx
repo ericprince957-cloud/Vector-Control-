@@ -320,12 +320,13 @@ function QuickCreate({ role }: { role: Role }) {
   );
 }
 
-export function AppShell({ role, fullName, email, alerts, mustChangePassword = false, logout, children }: {
+export function AppShell({ role, fullName, email, alerts, mustChangePassword = false, bankDetailsMissing = false, logout, children }: {
   role: Role;
   fullName: string;
   email: string;
   alerts: ShellAlert[];
   mustChangePassword?: boolean;
+  bankDetailsMissing?: boolean;
   logout: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -333,6 +334,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
   const [drawer, setDrawer] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [bankReminderOpen, setBankReminderOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const isRealty = pathname.startsWith('/realty');
@@ -348,6 +350,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
     } catch { document.documentElement.dataset.theme = 'light'; }
   }, []);
   useEffect(() => { setDrawer(false); }, [pathname]);
+  useEffect(() => { if (role !== 'staff' || !bankDetailsMissing) { setBankReminderOpen(false); return; } setBankReminderOpen(true); const id = window.setInterval(() => setBankReminderOpen(true), 7200000); return () => window.clearInterval(id); }, [role, bankDetailsMissing]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen((v) => !v); }
@@ -381,6 +384,27 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
         Skip to content
       </a>
 
+      {role === 'staff' && bankDetailsMissing ? (
+        <div className="fixed inset-x-0 top-0 z-[90] border-b border-gold/40 bg-[#17130a] px-4 py-2.5 text-white shadow-lg">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+            <span><strong className="text-[#D4AF37]">Action required:</strong> Add your bank details in Commissions so your approved commission can be paid without delay.</span>
+            <Link href="/commissions" className="rounded border border-[#D4AF37]/60 px-3 py-1.5 font-semibold text-[#D4AF37]">Add bank details</Link>
+          </div>
+        </div>
+      ) : null}
+      {bankReminderOpen ? (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4">
+          <div className="w-full max-w-md rounded-xl border border-gold/40 bg-surface p-6 shadow-2xl">
+            <p className="text-xs font-semibold uppercase tracking-widest text-gold">Vector Codes · Commission setup</p>
+            <h2 className="mt-2 text-xl font-semibold text-text">Add your bank details</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">Please add your bank name, account name and 10-digit account number. This reminder will remain on your workspace until you submit your details.</p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setBankReminderOpen(false)} className="rounded border border-line px-4 py-2 text-sm text-muted">Remind me later</button>
+              <Link href="/commissions" onClick={() => setBankReminderOpen(false)} className="rounded bg-gold px-4 py-2 text-sm font-semibold text-black">Add bank details</Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {/* Desktop sidebar */}
       <aside
         className={cn(
