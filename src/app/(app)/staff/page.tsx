@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { requireFounder } from '@/lib/auth';
@@ -145,6 +146,8 @@ export default async function StaffPage() {
                     <div><p className="text-muted">Overdue</p><p className={stats.overdue ? 'mt-1 font-semibold tabular-nums text-danger' : 'mt-1 font-semibold tabular-nums text-text'}>{stats.overdue}</p></div>
                     <div><p className="text-muted">Outreach logged</p><p className="mt-1 font-semibold tabular-nums text-text">{stats.outreach}</p></div>
                   </div>
+
+                  <Link href={`/staff/${person.id}`} className="inline-flex items-center gap-2 text-xs font-semibold text-gold hover:text-gold-light">View staff profile, bank details & commission <ArrowUpRight size={13} /></Link>
 
                   <div className="flex items-center justify-between border-t border-line pt-3 text-[11px] text-muted">
                     <span className="flex items-center gap-1.5"><Activity size={13} /> Last activity</span>
