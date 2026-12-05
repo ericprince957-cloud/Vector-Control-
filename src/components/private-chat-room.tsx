@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { markPrivateMessagesRead, sendPrivateMessage } from '@/actions/private-chat';
 import { useToast } from '@/components/toast';
 
-type Message = { id:string; staff_id:string; sender_id:string; body:string; created_at:string; read_at?:string|null };
+type Message = { id:string; staff_id:string; sender_id:string; body:string; created_at:string; read_at?:string|null; lead_id?:string|null };
 type Staff = { id:string; full_name:string; email:string };
 
 export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial, unreadByStaff }:{
@@ -35,7 +35,7 @@ export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial
   const channel=supabase.channel('private-chat-unread-'+me)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_private_messages'},payload=>{
     const message=payload.new as Message;
-    if(message.sender_id===me)return;
+    if(message.sender_id===me&&!message.lead_id)return;
     if(message.staff_id===active){
      setUnread(old=>({...old,[message.staff_id]:0}));
      void markPrivateMessagesRead(message.staff_id).catch(()=>{});
