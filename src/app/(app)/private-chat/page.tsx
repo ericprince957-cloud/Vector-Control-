@@ -17,7 +17,7 @@ export default async function PrivateChatPage({searchParams}:{searchParams:Promi
  const [{data:staffRows},{data:messages},{data:unreadRows}] = await Promise.all([
   isFounder?supabase.from('profiles').select('id,full_name,email').eq('role','staff').eq('is_active',true).order('full_name'):Promise.resolve({data:[] as any[]}),
   selectedStaffId?supabase.from('staff_private_messages').select('id,staff_id,sender_id,body,created_at,read_at').eq('staff_id',selectedStaffId).order('created_at',{ascending:true}).limit(300):Promise.resolve({data:[] as any[]}),
-  isFounder?supabase.from('staff_private_messages').select('staff_id').is('read_at',null).neq('sender_id',profile.id):Promise.resolve({data:[] as any[]})
+  isFounder?supabase.from('staff_private_messages').select('staff_id').is('read_at',null).or(`sender_id.neq.${profile.id},lead_id.not.is.null`):Promise.resolve({data:[] as any[]})
  ]);
  const staff=(staffRows||[]) as {id:string;full_name:string;email:string}[];
  const unreadByStaff=(unreadRows||[]).reduce((counts:Record<string,number>,row:any)=>{counts[row.staff_id]=(counts[row.staff_id]||0)+1;return counts;},{});
