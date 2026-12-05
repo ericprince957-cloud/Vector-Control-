@@ -37,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const mustChangePassword = user?.user_metadata?.must_change_password === true;
+  const { data: bankAccount } = profile.role === 'staff' ? await supabase.from('staff_bank_accounts').select('user_id').eq('user_id', profile.id).maybeSingle() : { data: null };
 
   return (
     <AppShell
@@ -45,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       email={profile.email}
       alerts={alerts}
       mustChangePassword={mustChangePassword}
+      bankDetailsMissing={profile.role === 'staff' && !bankAccount}
       logout={logout}
     >
       {children}
