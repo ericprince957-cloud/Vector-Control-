@@ -5,6 +5,7 @@ import { inflateRawSync } from 'node:zlib';
 import { createClient } from '@/lib/supabase/server';
 import { outreachSchema, parseOrError } from '@/lib/validators';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
+import { notifyPrivateChatEmails } from './private-chat';
 
 const LEAD_STATUS_VALUES = ['new', 'contacted', 'responded', 'interested', 'converted', 'not_interested', 'on_hold'];
 
@@ -140,6 +141,8 @@ export async function convertLead(formData: FormData) {
 
     const { error: upErr } = await supabase.from('outreach_activities').update({ lead_status: 'converted', live_client_id: client.id }).eq('id', id);
     if (upErr) throw upErr;
+    // The database trigger creates exactly one private review message, attributed to the lead's original staff owner.
+    await notifyPrivateChatEmails();
 
     revalidatePath('/outreach');
     revalidatePath('/live-clients');
