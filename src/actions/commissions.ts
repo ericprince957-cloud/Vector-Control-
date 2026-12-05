@@ -75,3 +75,22 @@ export async function payApprovedCommissionBatch(formData: FormData) {
     );
   });
 }
+
+
+export async function saveStaffBankDetails(formData: FormData) {
+  return runAction(async (profile) => {
+    if (profile.role !== 'staff') throw new Error('Only staff members can submit their own bank details');
+    const bankName = String(formData.get('bank_name') ?? '').trim();
+    const accountName = String(formData.get('account_name') ?? '').trim();
+    const accountNumber = String(formData.get('account_number') ?? '').trim();
+    if (bankName.length < 2 || bankName.length > 100) throw new Error('Enter a valid bank name');
+    if (accountName.length < 2 || accountName.length > 150) throw new Error('Enter the account holder name');
+    if (!/^[0-9]{10}$/.test(accountNumber)) throw new Error('Account number must contain exactly 10 digits');
+    const supabase = await createClient();
+    const { error } = await supabase.from('staff_bank_accounts').upsert({ user_id: profile.id, bank_name: bankName, account_name: accountName, account_number: accountNumber, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) throw error;
+    revalidatePath('/commissions');
+    revalidatePath('/staff');
+    return 'Bank details saved successfully';
+  });
+}
