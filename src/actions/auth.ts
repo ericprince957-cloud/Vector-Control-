@@ -70,34 +70,53 @@ export async function logout() {
 export async function requestPasswordReset(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const headerList = await headers();
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  const host = headerList.get('x-forwarded-host') ?? headerList.get('host') ?? 'localhost:3000';
-  const proto = headerList.get('x-forwarded-proto') ?? 'http';
-  const base = appUrl || `${proto}://${host}`;
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset link.'));
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset code.'));
   }
 
-  // Exchange Supabase's one-time PKCE code in the callback before updating the password.
-  const redirectTo = `${base}/auth/callback?next=${encodeURIComponent('/reset-password')}`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  // Use a six-digit recovery OTP instead of a one-time URL. Email security scanners
+  // can pre-open links and consume Supabase recovery tokens before the staff member.
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (error) {
-    redirect('/login?error=' + encodeURIComponent('We could not send the reset email right now. Please try again or contact the founder.'));
+    redirect('/login?error=' + encodeURIComponent('We could not send the reset code right now. Please try again or contact the founder.'));
   }
-  redirect('/login?message=' + encodeURIComponent('If the email exists, a reset link has been sent'));
+
+  redirect('/reset-password?email=' + encodeURIComponent(email));
+}
+
+export async function verifyRecoveryCode(formData: FormData) {
+  const supabase = await createClient();
+  const email = String(formData.get('email') ?? '').trim().toLowerCase();
+  const token = String(formData.get('token') ?? '').replace(/\\s/g, '');
+
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    redirect('/login?error=' + encodeURIComponent('Enter the email address that received the reset code.'));
+  }
+  if (!/^\\d{6}$/.test(token)) {
+    redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('Enter the six-digit code from your password reset email.'));
+  }
+
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
+  if (error) {
+    redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('That code is invalid or has expired. Request a new password reset code and try again.'));
+  }
+
+  redirect('/reset-password?email=' + encodeURIComponent(email) + '&verified=1');
 }
 
 export async function updatePassword(formData: FormData) {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login?error=' + encodeURIComponent('Verify your password reset code before choosing a new password.'));
+
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm') ?? '');
   if (password.length < 8) redirect('/reset-password?error=' + encodeURIComponent('Password must be at least 8 characters'));
   if (password !== confirm) redirect('/reset-password?error=' + encodeURIComponent('Passwords do not match'));
 
-  const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
-  if (error) redirect('/reset-password?error=' + encodeURIComponent('Could not update password'));
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect('/reset-password?error=' + encodeURIComponent('Could not update password. Please try again.'));
   redirect('/overview');
 }
 
