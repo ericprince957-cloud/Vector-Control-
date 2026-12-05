@@ -29,6 +29,22 @@ export async function notifyPrivateChatEmails() {
   } catch (error) { console.error('Private chat email dispatch failed',error); }
 }
 
+export async function markPrivateMessagesRead(staffId: string) {
+  const profile = await requireProfile();
+  if (profile.role === 'admin') throw new Error('Private founder messaging is not available to admin accounts.');
+  const targetStaffId = profile.role === 'founder' ? staffId : profile.id;
+  if (!targetStaffId) throw new Error('Choose a conversation first.');
+  const supabase = await createClient();
+  const { error } = await supabase.from('staff_private_messages')
+    .update({ read_at: new Date().toISOString() })
+    .eq('staff_id', targetStaffId)
+    .neq('sender_id', profile.id)
+    .is('read_at', null);
+  if (error) throw new Error(error.message);
+  revalidatePath('/private-chat');
+  return { success: true };
+}
+
 export async function sendPrivateMessage(formData: FormData) {
   const profile = await requireProfile();
   const staffId = profile.role === 'founder' ? String(formData.get('staff_id') ?? '').trim() : profile.id;
