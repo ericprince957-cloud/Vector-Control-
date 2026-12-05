@@ -74,7 +74,7 @@ export async function requestPasswordReset(formData: FormData) {
     redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset code.'));
   }
 
-  // Use a six-digit recovery OTP instead of a one-time URL. Email security scanners
+  // Use a eight-digit recovery OTP instead of a one-time URL. Email security scanners
   // can pre-open links and consume Supabase recovery tokens before the staff member.
   const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (error) {
@@ -92,8 +92,8 @@ export async function verifyRecoveryCode(formData: FormData) {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect('/login?error=' + encodeURIComponent('Enter the email address that received the reset code.'));
   }
-  if (!/^\d{6}$/.test(token)) {
-    redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('Enter the six-digit code from your password reset email.'));
+  if (!/^\d{8}$/.test(token)) {
+    redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('Enter the eight-digit code from your password reset email.'));
   }
 
   const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
