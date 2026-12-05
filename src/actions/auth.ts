@@ -70,7 +70,7 @@ export async function requestPasswordReset(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
 
-  if (!email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset code.'));
   }
 
@@ -89,7 +89,7 @@ export async function verifyRecoveryCode(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
   const token = String(formData.get('token') ?? '').replace(/\s/g, '');
 
-  if (!email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect('/login?error=' + encodeURIComponent('Enter the email address that received the reset code.'));
   }
   if (!/^\d{6}$/.test(token)) {
