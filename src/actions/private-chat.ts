@@ -48,12 +48,6 @@ export async function markPrivateMessagesRead(staffId: string) {
 }
 
 export async function sendPrivateMessage(formData: FormData) {
-  if (error) throw new Error(error.message);
-  revalidatePath('/private-chat');
-  return { success: true };
-}
-
-export async function sendPrivateMessage(formData: FormData) {
   const profile = await requireProfile();
   const staffId = profile.role === 'founder' ? String(formData.get('staff_id') ?? '').trim() : profile.id;
   const body = String(formData.get('body') ?? '').trim();
