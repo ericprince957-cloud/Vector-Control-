@@ -10,19 +10,41 @@ import { useToast } from '@/components/toast';
 type Message = { id:string; staff_id:string; sender_id:string; body:string; created_at:string; read_at?:string|null };
 type Staff = { id:string; full_name:string; email:string };
 
-export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial }:{
+export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial, unreadByStaff }:{
  me:string; isFounder:boolean; staff:Staff[]; selectedStaffId:string|null; initial:Message[]; unreadByStaff:Record<string,number>;
 }) {
  const [messages,setMessages]=useState(initial);
  const [body,setBody]=useState('');
- const [active,setActive]=useState(selectedStaffId);\n const [unread,setUnread]=useState(unreadByStaff);
+ const [active,setActive]=useState(selectedStaffId);
+ const [unread,setUnread]=useState(unreadByStaff);
  const [pending,startTransition]=useTransition();
  const router=useRouter();
  const {notify}=useToast();
  const supabase=useRef(createClient()).current;
  const scroll=useRef<HTMLDivElement>(null);
  const selected=staff.find(s=>s.id===active);
- useEffect(()=>{setMessages(initial);},[initial,active]);\n useEffect(()=>{setUnread(unreadByStaff);},[unreadByStaff]);\n useEffect(()=>{\n  if(!active)return;\n  setUnread(old=>({...old,[active]:0}));\n  void markPrivateMessagesRead(active).catch(err=>notify(false,err instanceof Error?err.message:'Could not update read status.'));\n },[active]);\n useEffect(()=>{\n  if(!isFounder)return;\n  const channel=supabase.channel('private-chat-unread-'+me)\n   .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_private_messages'},payload=>{\n    const message=payload.new as Message;\n    if(message.sender_id===me)return;\n    if(message.staff_id===active){\n     setUnread(old=>({...old,[message.staff_id]:0}));\n     void markPrivateMessagesRead(message.staff_id).catch(()=>{});\n    }else{\n     setUnread(old=>({...old,[message.staff_id]:(old[message.staff_id]||0)+1}));\n    }\n   }).subscribe();\n  return()=>{void supabase.removeChannel(channel);};\n },[isFounder,me,active,supabase]);
+ useEffect(()=>{setMessages(initial);},[initial,active]);
+ useEffect(()=>{setUnread(unreadByStaff);},[unreadByStaff]);
+ useEffect(()=>{
+  if(!active)return;
+  setUnread(old=>({...old,[active]:0}));
+  void markPrivateMessagesRead(active).catch(err=>notify(false,err instanceof Error?err.message:'Could not update read status.'));
+ },[active]);
+ useEffect(()=>{
+  if(!isFounder)return;
+  const channel=supabase.channel('private-chat-unread-'+me)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_private_messages'},payload=>{
+    const message=payload.new as Message;
+    if(message.sender_id===me)return;
+    if(message.staff_id===active){
+     setUnread(old=>({...old,[message.staff_id]:0}));
+     void markPrivateMessagesRead(message.staff_id).catch(()=>{});
+    }else{
+     setUnread(old=>({...old,[message.staff_id]:(old[message.staff_id]||0)+1}));
+    }
+   }).subscribe();
+  return()=>{void supabase.removeChannel(channel);};
+ },[isFounder,me,active,supabase]);
  useEffect(()=>{
   if(!active)return;
   const channel=supabase.channel('private-staff-chat-'+active)
