@@ -4,25 +4,25 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Send, MessageCircle, ArrowLeft } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { sendPrivateMessage } from '@/actions/private-chat';
+import { markPrivateMessagesRead, sendPrivateMessage } from '@/actions/private-chat';
 import { useToast } from '@/components/toast';
 
-type Message = { id:string; staff_id:string; sender_id:string; body:string; created_at:string };
+type Message = { id:string; staff_id:string; sender_id:string; body:string; created_at:string; read_at?:string|null };
 type Staff = { id:string; full_name:string; email:string };
 
 export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial }:{
- me:string; isFounder:boolean; staff:Staff[]; selectedStaffId:string|null; initial:Message[];
+ me:string; isFounder:boolean; staff:Staff[]; selectedStaffId:string|null; initial:Message[]; unreadByStaff:Record<string,number>;
 }) {
  const [messages,setMessages]=useState(initial);
  const [body,setBody]=useState('');
- const [active,setActive]=useState(selectedStaffId);
+ const [active,setActive]=useState(selectedStaffId);\n const [unread,setUnread]=useState(unreadByStaff);
  const [pending,startTransition]=useTransition();
  const router=useRouter();
  const {notify}=useToast();
  const supabase=useRef(createClient()).current;
  const scroll=useRef<HTMLDivElement>(null);
  const selected=staff.find(s=>s.id===active);
- useEffect(()=>{setMessages(initial);},[initial,active]);
+ useEffect(()=>{setMessages(initial);},[initial,active]);\n useEffect(()=>{setUnread(unreadByStaff);},[unreadByStaff]);\n useEffect(()=>{\n  if(!active)return;\n  setUnread(old=>({...old,[active]:0}));\n  void markPrivateMessagesRead(active).catch(err=>notify(false,err instanceof Error?err.message:'Could not update read status.'));\n },[active]);\n useEffect(()=>{\n  if(!isFounder)return;\n  const channel=supabase.channel('private-chat-unread-'+me)\n   .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_private_messages'},payload=>{\n    const message=payload.new as Message;\n    if(message.sender_id===me)return;\n    if(message.staff_id===active){\n     setUnread(old=>({...old,[message.staff_id]:0}));\n     void markPrivateMessagesRead(message.staff_id).catch(()=>{});\n    }else{\n     setUnread(old=>({...old,[message.staff_id]:(old[message.staff_id]||0)+1}));\n    }\n   }).subscribe();\n  return()=>{void supabase.removeChannel(channel);};\n },[isFounder,me,active,supabase]);
  useEffect(()=>{
   if(!active)return;
   const channel=supabase.channel('private-staff-chat-'+active)
@@ -46,7 +46,7 @@ export function PrivateChatRoom({ me, isFounder, staff, selectedStaffId, initial
    <h2 className="mb-3 text-sm font-semibold">Staff conversations</h2>
    {!staff.length?<p className="py-10 text-center text-sm text-muted">No active staff members found.</p>:<div className="divide-y divide-line">{staff.map(s=><button key={s.id} onClick={()=>{setActive(s.id);router.push('/private-chat?staff='+s.id);}} className="flex w-full items-center gap-3 py-4 text-left hover:bg-surface-2">
     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-nav text-nav-fg"><MessageCircle size={17}/></span>
-    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{s.full_name||s.email}</span><span className="block truncate text-xs text-muted">{s.email}</span></span><span className="text-xs text-gold">Open chat →</span>
+    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{s.full_name||s.email}</span><span className="block truncate text-xs text-muted">{s.email}</span></span>{(unread[s.id]||0)>0?<span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white" aria-label={(unread[s.id]||0)+' unread messages'}>{unread[s.id]>99?'99+':unread[s.id]}</span>:<span className="text-xs text-gold">Open chat →</span>}
    </button>)}</div>}
   </div>;
  }
