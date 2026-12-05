@@ -42,7 +42,9 @@ const NAV: NavGroup[] = [
       { href: '/overview', label: 'Overview', icon: LayoutDashboard },
       { href: '/tasks', label: 'Checklist', icon: CheckSquare },
       { href: '/notes', label: 'Notes', icon: StickyNote },
-      { href: '/chat', label: 'Team chat', icon: MessagesSquare }
+      { href: '/chat', label: 'Team chat', icon: MessagesSquare },
+      { href: '/private-chat', label: 'Chat', icon: MessagesSquare, roles: ['founder'] },
+      { href: '/private-chat', label: 'Message Admin', icon: MessagesSquare, roles: ['staff'] }
     ]
   },
   {
