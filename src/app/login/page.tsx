@@ -25,13 +25,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </form>
 
         <form action={requestPasswordReset} className="border-t border-line pt-4">
-          <p className="mb-2 text-xs text-muted">Forgot your password? We will email you a reset link.</p>
+          <p className="mb-2 text-xs text-muted">Forgot your password? We will email you a six-digit reset code.</p>
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <label htmlFor="reset-email" className="sr-only">Email address</label>
               <Input id="reset-email" name="email" type="email" required placeholder="Email address" autoComplete="email" />
             </div>
-            <SubmitButton variant="ghost" pendingLabel="Sending…">Send link</SubmitButton>
+            <SubmitButton variant="ghost" pendingLabel="Sending…">Send code</SubmitButton>
           </div>
         </form>
       </div>
