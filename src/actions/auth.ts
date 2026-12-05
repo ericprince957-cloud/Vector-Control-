@@ -9,19 +9,13 @@ export async function login(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
   const password = String(formData.get('password') ?? '');
 
-  if (!email || !password) {
-    redirect('/login?error=' + encodeURIComponent('Enter both your registered email address and password.'));
-  }
+  if (!email || !password) redirect('/login?error=' + encodeURIComponent('Enter both your registered email address and password.'));
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     const message = error.message.toLowerCase();
-    if (message.includes('email not confirmed')) {
-      redirect('/login?error=' + encodeURIComponent('Your email address has not been confirmed. Contact the Vector Codes founder to verify your staff account.'));
-    }
-    if (message.includes('invalid login credentials')) {
-      redirect('/login?error=' + encodeURIComponent('The email or password is incorrect. Check that you are using the exact email address registered for your staff account.'));
-    }
+    if (message.includes('email not confirmed')) redirect('/login?error=' + encodeURIComponent('Your email address has not been confirmed. Contact the Vector Codes founder to verify your staff account.'));
+    if (message.includes('invalid login credentials')) redirect('/login?error=' + encodeURIComponent('The email or password is incorrect. Check that you are using the exact email address registered for your staff account.'));
     redirect('/login?error=' + encodeURIComponent('We could not sign you in. Contact the founder with a screenshot of this error.'));
   }
 
@@ -43,7 +37,6 @@ export async function login(formData: FormData) {
   }
 
   const profile = profileRecord as { is_active: boolean; invitation_pending?: boolean; must_change_password?: boolean };
-
   if (profile.invitation_pending) {
     await supabase.auth.signOut();
     redirect('/login?error=' + encodeURIComponent('Your invitation is still pending. Open the invitation email and accept it before signing in.'));
@@ -52,9 +45,7 @@ export async function login(formData: FormData) {
     await supabase.auth.signOut();
     redirect('/access-denied');
   }
-  if (profile.must_change_password) {
-    redirect('/change-password');
-  }
+  if (profile.must_change_password) redirect('/change-password');
 
   const next = String(formData.get('next') ?? '');
   redirect(next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') ? next : '/overview');
@@ -74,11 +65,13 @@ export async function requestPasswordReset(formData: FormData) {
     redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset code.'));
   }
 
-  // Use a eight-digit recovery OTP instead of a one-time URL. Email security scanners
-  // can pre-open links and consume Supabase recovery tokens before the staff member.
   const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (error) {
-    redirect('/login?error=' + encodeURIComponent('We could not send the reset code right now. Please try again or contact the founder.'));
+    const authError = error as typeof error & { status?: number; code?: string };
+    if (authError.status === 429 || authError.code === 'over_email_send_rate_limit') {
+      redirect('/login?error=' + encodeURIComponent('A reset email was requested recently. Please wait at least 10 seconds, then try again.'));
+    }
+    redirect('/login?error=' + encodeURIComponent('We could not send the reset code. Please try again shortly or contact the founder.'));
   }
 
   redirect('/reset-password?email=' + encodeURIComponent(email));
@@ -97,9 +90,7 @@ export async function verifyRecoveryCode(formData: FormData) {
   }
 
   const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
-  if (error) {
-    redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('That code is invalid or has expired. Request a new password reset code and try again.'));
-  }
+  if (error) redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('That code is invalid or has expired. Request a new password reset code and try again.'));
 
   redirect('/reset-password?email=' + encodeURIComponent(email) + '&verified=1');
 }
@@ -117,23 +108,14 @@ export async function updatePassword(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect('/reset-password?error=' + encodeURIComponent('Could not update password. Please try again.'));
 
-  // Keep the staff profile's first-login flag in sync with the successful Auth password update.
   const admin = await createAdminClient();
-  const { error: profileError } = await admin
-    .from('profiles')
-    .update({ must_change_password: false })
-    .eq('id', user.id);
-  if (profileError) {
-    redirect('/reset-password?error=' + encodeURIComponent('Your password was changed, but account setup needs the founder’s help. Please contact the founder before signing out.'));
-  }
+  const { error: profileError } = await admin.from('profiles').update({ must_change_password: false }).eq('id', user.id);
+  if (profileError) redirect('/reset-password?error=' + encodeURIComponent('Your password was changed, but account setup needs the founder’s help. Please contact the founder before signing out.'));
 
   redirect('/overview');
 }
 
-/**
- * First-login password change. The temporary password cannot be reused, and the
- * "must change" flag is cleared server-side only after the new password is saved.
- */
+/** First-login password change. */
 export async function changeFirstPassword(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
