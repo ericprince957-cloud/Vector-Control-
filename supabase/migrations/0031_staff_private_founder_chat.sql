@@ -52,7 +52,9 @@ declare
   actor public.profiles%rowtype;
 begin
   select * into actor from public.profiles where id = new.sender_id;
-  if actor.role = 'founder' then
+  if new.lead_id is not null then
+    select * into recipient from public.profiles where role = 'founder' and is_active = true order by created_at asc limit 1;
+  elsif actor.role = 'founder' then
     select * into recipient from public.profiles where id = new.staff_id and is_active = true;
   else
     select * into recipient from public.profiles where role = 'founder' and is_active = true order by created_at asc limit 1;
@@ -60,7 +62,9 @@ begin
   if recipient.id is not null and recipient.email is not null then
     insert into public.staff_private_email_queue(staff_id,message_id,recipient_email,subject,preview)
     values(new.staff_id,new.id,recipient.email,
-      case when actor.role = 'founder' then 'New private message from Vector Codes' else 'New message from ' || coalesce(actor.full_name, 'a staff member') end,
+      case when new.lead_id is not null then 'A staff lead was converted to a live client'
+           when actor.role = 'founder' then 'New private message from Vector Codes'
+           else 'New message from ' || coalesce(actor.full_name, 'a staff member') end,
       left(new.body, 240));
   end if;
   return new;
