@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/page-header';
 import { ActionForm } from '@/components/action-form';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
-import { updateCommissionStatus, payApprovedCommissionBatch } from '@/actions/commissions';
+import { updateCommissionStatus, payApprovedCommissionBatch, saveStaffBankDetails } from '@/actions/commissions';
 import { PAGE_SIZE, pageParam, rangeFor, one, commissionTone } from '@/lib/ui-helpers';
 
 export const metadata: Metadata = { title: 'Commissions', description: 'Sales commission ledger and payouts.' };
@@ -28,6 +28,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
   const isFounder = profile.role === 'founder';
   const sp = await searchParams;
   const supabase = await createClient();
+  const { data: bankAccount } = profile.role === 'staff' ? await supabase.from('staff_bank_accounts').select('bank_name, account_name, account_number').eq('user_id', profile.id).maybeSingle() : { data: null };
   const page = pageParam(sp.page);
   const [from, to] = rangeFor(page);
 
@@ -69,6 +70,20 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         <StatCard label="Net earned" value={formatNGN(sum('pending') + sum('approved') + sum('paid'))} />
       </section>
 
+      {profile.role === 'staff' ? (
+        <Card className="mb-4">
+          <CardHeader title="Your payout bank details" subtitle="Add the account where Vector Codes should send your approved commissions." />
+          <div className="p-4">
+            {bankAccount ? <Notice>Your bank details are saved. You can update them below if your account changes.</Notice> : <Notice>Add your bank details to avoid delays when your commission is due. Only you and the founder can view them.</Notice>}
+            <ActionForm action={saveStaffBankDetails} className="mt-4 grid gap-3 sm:grid-cols-3">
+              <Input name="bank_name" required minLength={2} maxLength={100} defaultValue={bankAccount?.bank_name ?? ''} placeholder="Bank name" aria-label="Bank name" />
+              <Input name="account_name" required minLength={2} maxLength={150} defaultValue={bankAccount?.account_name ?? ''} placeholder="Account holder name" aria-label="Account holder name" />
+              <Input name="account_number" required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} defaultValue={bankAccount?.account_number ?? ''} placeholder="10-digit account number" aria-label="Account number" />
+              <div className="sm:col-span-3"><Button type="submit">{bankAccount ? 'Update bank details' : 'Save bank details'}</Button></div>
+            </ActionForm>
+          </div>
+        </Card>
+      ) : null}
       {!isFounder ? <div className="mb-4"><Notice>Commissions are approved and paid by the founder. You can see your own ledger here.</Notice></div> : null}
 
       {isFounder ? (
