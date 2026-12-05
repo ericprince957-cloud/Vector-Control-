@@ -1,6 +1,5 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { DEFAULT_PASSWORD } from '@/lib/invite';
@@ -71,7 +70,7 @@ export async function requestPasswordReset(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
 
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
     redirect('/login?error=' + encodeURIComponent('Enter a valid staff email address to receive a password reset code.'));
   }
 
@@ -88,12 +87,12 @@ export async function requestPasswordReset(formData: FormData) {
 export async function verifyRecoveryCode(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const token = String(formData.get('token') ?? '').replace(/\\s/g, '');
+  const token = String(formData.get('token') ?? '').replace(/\s/g, '');
 
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
     redirect('/login?error=' + encodeURIComponent('Enter the email address that received the reset code.'));
   }
-  if (!/^\\d{6}$/.test(token)) {
+  if (!/^\d{6}$/.test(token)) {
     redirect('/reset-password?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent('Enter the six-digit code from your password reset email.'));
   }
 
