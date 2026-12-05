@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </form>
 
         <form action={requestPasswordReset} className="border-t border-line pt-4">
-          <p className="mb-2 text-xs text-muted">Forgot your password? We will email you a six-digit reset code.</p>
+          <p className="mb-2 text-xs text-muted">Forgot your password? We will email you an eight-digit reset code.</p>
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <label htmlFor="reset-email" className="sr-only">Email address</label>
