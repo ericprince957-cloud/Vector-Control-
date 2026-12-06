@@ -47,6 +47,9 @@ export async function updateStaffMember(formData: FormData) {
     const role = blankToNull(formData.get('role'));
     const isActive = formData.get('is_active');
     const fullName = blankToNull(formData.get('full_name'));
+    const sectorValue = formData.get('sales_sector');
+    const sectors = ['Manufacturing & FMCG', 'Logistics & Supply Chain', 'Healthcare', 'Hospitality', 'Corporate Organizations & Institutions'];
+    if (sectorValue !== null) { const sector = String(sectorValue).trim(); if (sector && !sectors.includes(sector)) throw new Error('Invalid sales sector'); updates.sales_sector = sector || null; }
     if (role) {
       if (!['admin', 'staff', 'founder'].includes(role)) throw new Error('Invalid role');
       updates.role = role;
@@ -56,10 +59,31 @@ export async function updateStaffMember(formData: FormData) {
     if (Object.keys(updates).length === 0) throw new Error('Nothing to update');
 
     const admin = await createAdminClient();
+    let oldSector: string | null = null;
+    let email: string | null = null;
+    if (Object.prototype.hasOwnProperty.call(updates, 'sales_sector')) {
+      const { data, error: lookupError } = await admin.from('profiles').select('email, sales_sector').eq('id', id).maybeSingle();
+      if (lookupError || !data) throw new Error('Could not verify staff member');
+      oldSector = data.sales_sector ?? null; email = data.email ?? null;
+    }
     const { error } = await admin.from('profiles').update(updates).eq('id', id);
     if (error) throw new Error('Update failed: ' + error.message);
-    revalidatePath('/staff');
-    return withAuditWarning('Staff member updated', await audit('update', 'staff', id, { ...updates, by: founder.id }));
+    let warning = '';
+    const sector = updates.sales_sector as string | null | undefined;
+    if (sector && sector !== oldSector && email) {
+      const key = process.env.RESEND_API_KEY;
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://control.vectorcodes.com.ng';
+      if (!key) warning = ' Sector saved, but email notification was not sent: RESEND_API_KEY is missing.';
+      else {
+        try {
+          const from = process.env.CHAT_EMAIL_FROM || 'Vector Control <noreply@vectorcodes.com.ng>';
+          const response = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: 'Your Vector Codes sales sector assignment', text: 'You have been assigned to: ' + sector + '. Research organizations in this sector, identify decision-makers, make personalized approaches, follow up, and record activity in Vector Control. Do not promise prices, features or delivery dates without founder approval. Open Vector Control: ' + appUrl, html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#18181b"><p>VECTOR CODES · MISSION 30</p><h2>Sales sector assigned</h2><h3>' + sector + '</h3><p>Research organizations in this sector, identify decision-makers, make personalized approaches, follow up, and record activity in Vector Control. Do not promise prices, features or delivery dates without founder approval.</p><a href="' + appUrl + '">Open Vector Control</a></div>' }) });
+          if (!response.ok) warning = ' Sector saved, but Resend could not send the email (HTTP ' + response.status + ').';
+        } catch { warning = ' Sector saved, but the notification email failed due to a network error.'; }
+      }
+    }
+    revalidatePath('/staff'); revalidatePath('/overview');
+    return withAuditWarning('Staff member updated.' + warning, await audit('update', 'staff', id, { ...updates, by: founder.id }));
   });
 }
 
