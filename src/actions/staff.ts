@@ -54,18 +54,25 @@ export async function updateStaffMember(formData: FormData) {
       if (!['admin', 'staff'].includes(role)) throw new Error('Only staff and admin roles can be assigned here. Founder status is protected.');
       updates.role = role;
     }
-    if (isActive !== null) { updates.is_active = isActive === 'true'; updates.invitation_pending = false; }
+    if (isActive !== null) {
+      if (isActive !== 'true' && isActive !== 'false') throw new Error('Invalid account status.');
+      updates.is_active = isActive === 'true';
+      updates.invitation_pending = false;
+    }
     if (fullName) updates.full_name = fullName;
     if (Object.keys(updates).length === 0) throw new Error('Nothing to update');
 
     const admin = await createAdminClient();
-    let oldSector: string | null = null;
-    let email: string | null = null;
-    if (Object.prototype.hasOwnProperty.call(updates, 'sales_sector')) {
-      const { data, error: lookupError } = await admin.from('profiles').select('email, sales_sector').eq('id', id).maybeSingle();
-      if (lookupError || !data) throw new Error('Could not verify staff member');
-      oldSector = data.sales_sector ?? null; email = data.email ?? null;
-    }
+    const { data: target, error: targetError } = await admin
+      .from('profiles')
+      .select('id, role, email, sales_sector')
+      .eq('id', id)
+      .maybeSingle();
+    if (targetError || !target) throw new Error('Could not verify staff member.');
+    if (target.role === 'founder') throw new Error('Founder accounts are protected and cannot be modified through staff management.');
+
+    const oldSector: string | null = target.sales_sector ?? null;
+    const email: string | null = target.email ?? null;
     const { error } = await admin.from('profiles').update(updates).eq('id', id);
     if (error) throw new Error('Update failed: ' + error.message);
     let warning = '';
