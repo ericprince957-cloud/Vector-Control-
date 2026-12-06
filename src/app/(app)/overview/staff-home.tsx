@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/page-header';
 import { label } from '@/lib/constants';
 import { leadTone } from '@/lib/ui-helpers';
 
-type Profile = { id: string; full_name: string | null; email: string };
+type Profile = { id: string; full_name: string | null; email: string; sales_sector?: string | null };
 
 function greeting() {
   const h = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }));
@@ -44,6 +44,7 @@ export async function StaffHome({ profile }: { profile: Profile }) {
         title={`${greeting()}, ${profile.full_name?.split(' ')[0] ?? 'there'}`}
         description="Your tasks, follow-ups and leads to message — in order of what to do first."
       >
+        {profile.sales_sector ? <div className="mb-3 inline-flex rounded-full border border-gold/30 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold">Assigned sector: {profile.sales_sector}</div> : null}
         <Link href="/outreach" className="inline-flex min-h-9 items-center rounded-[6px] bg-gold px-3 text-xs font-semibold text-on-gold hover:bg-gold-light">Open outreach</Link>
       </PageHeader>
 
