@@ -95,6 +95,17 @@ export async function assignRecord(formData: FormData) {
     const recordId = String(formData.get('record_id'));
     const staffId = blankToNull(formData.get('staff_id'));
     if (recordType !== 'deal' && recordType !== 'project') throw new Error('This record type cannot be assigned.');
+    if (staffId) {
+      const admin = await createAdminClient();
+      const { data: assignee, error: assigneeError } = await admin
+        .from('profiles')
+        .select('id, role, is_active')
+        .eq('id', staffId)
+        .maybeSingle();
+      if (assigneeError || !assignee || assignee.role !== 'staff' || assignee.is_active !== true) {
+        throw new Error('Choose an active staff member for this assignment.');
+      }
+    }
     const table = recordType === 'deal' ? 'deals' : 'projects';
     const { error } = await supabase.from(table).update({ assigned_to: staffId }).eq('id', recordId);
     if (error) throw error;
