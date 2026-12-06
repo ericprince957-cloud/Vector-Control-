@@ -124,6 +124,33 @@ export async function deleteStaffMember(formData: FormData) {
     if (!member) throw new Error('Staff account not found');
     if (member.role === 'founder') throw new Error('Founder accounts are protected and cannot be deleted');
 
+    // Preserve financial and Realty history. Check restrictive references before
+    // clearing any assignments; otherwise a failed delete could leave partial changes.
+    const protectedReferences = [
+      ['commission_entries', 'staff_id', 'commission records'],
+      ['commission_entries', 'approved_by', 'commission approvals'],
+      ['commission_entries', 'paid_by', 'commission payments'],
+      ['live_clients', 'created_by', 'live client records'],
+      ['realty_contacts', 'created_by', 'Realty contacts'],
+      ['realty_deals', 'created_by', 'Realty deals'],
+      ['realty_partnerships', 'created_by', 'Realty partnerships'],
+      ['realty_properties', 'created_by', 'Realty properties'],
+      ['realty_tasks', 'created_by', 'Realty tasks']
+    ] as const;
+
+    const blockers: string[] = [];
+    for (const [table, column, label] of protectedReferences) {
+      const { count, error: referenceError } = await admin
+        .from(table)
+        .select('*', { count: 'exact', head: true })
+        .eq(column, id);
+      if (referenceError) throw new Error('Could not verify deletion safety. No records were changed. Please deactivate this account instead.');
+      if ((count ?? 0) > 0) blockers.push(label);
+    }
+    if (blockers.length) {
+      throw new Error('This account is linked to ' + blockers.join(', ') + '. Its history must be preserved, so deactivate the account instead of deleting it.');
+    }
+
     // Clear ownership assignments first so existing business records remain intact.
     for (const table of ['tasks', 'deals', 'projects'] as const) {
       const { error } = await admin.from(table).update({ assigned_to: null }).eq('assigned_to', id);
