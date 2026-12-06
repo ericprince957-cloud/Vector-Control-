@@ -8,6 +8,7 @@ export type Profile = {
   role: 'founder' | 'admin' | 'staff';
   is_active: boolean;
   must_change_password?: boolean;
+  sales_sector?: string | null;
 };
 
 /**
@@ -22,7 +23,7 @@ export async function getProfile(): Promise<Profile | null> {
 
   const { data } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, is_active, must_change_password')
+    .select('id, email, full_name, role, is_active, must_change_password, sales_sector')
     .eq('id', user.id)
     .single();
 
