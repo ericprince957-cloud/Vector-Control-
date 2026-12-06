@@ -127,6 +127,7 @@ export default async function StaffPage() {
                         <h4 className="truncate text-sm font-semibold text-text">{person.full_name || 'Team member'}</h4>
                         <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted"><Mail size={12} />{person.email || 'No email on profile'}</p>
                         <p className="mt-1 text-[10px] text-muted">Joined {formatDate(person.created_at)}</p>
+                        <p className="mt-1 text-[11px] font-medium text-gold">{person.sales_sector ? "Sector: " + person.sales_sector : "Sector not assigned"}</p>
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -156,6 +157,18 @@ export default async function StaffPage() {
                 </div>
 
                 <div className="flex flex-col gap-3 border-t border-line bg-surface-2/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <ActionForm action={updateStaffMember} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="id" value={person.id} />
+                    <Select name="sales_sector" aria-label="Sales sector" defaultValue={person.sales_sector || ''} className="min-h-9 max-w-[220px] !py-1 text-xs">
+                      <option value="">No sector</option>
+                      <option value="Manufacturing & FMCG">Manufacturing & FMCG</option>
+                      <option value="Logistics & Supply Chain">Logistics & Supply Chain</option>
+                      <option value="Healthcare">Healthcare</option>
+                      <option value="Hospitality">Hospitality</option>
+                      <option value="Corporate Organizations & Institutions">Corporate Organizations & Institutions</option>
+                    </Select>
+                    <Button type="submit" variant="subtle" size="sm">Save sector</Button>
+                  </ActionForm>
                   <ActionForm action={updateStaffMember} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={person.id} />
                     <Select name="role" aria-label={`Role for ${person.full_name || person.email}`} defaultValue={person.role} className="min-h-9 !py-1 text-xs">
