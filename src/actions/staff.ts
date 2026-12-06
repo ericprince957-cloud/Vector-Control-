@@ -51,7 +51,7 @@ export async function updateStaffMember(formData: FormData) {
     const sectors = ['Manufacturing & FMCG', 'Logistics & Supply Chain', 'Healthcare', 'Hospitality', 'Corporate Organizations & Institutions'];
     if (sectorValue !== null) { const sector = String(sectorValue).trim(); if (sector && !sectors.includes(sector)) throw new Error('Invalid sales sector'); updates.sales_sector = sector || null; }
     if (role) {
-      if (!['admin', 'staff', 'founder'].includes(role)) throw new Error('Invalid role');
+      if (!['admin', 'staff'].includes(role)) throw new Error('Only staff and admin roles can be assigned here. Founder status is protected.');
       updates.role = role;
     }
     if (isActive !== null) { updates.is_active = isActive === 'true'; updates.invitation_pending = false; }
