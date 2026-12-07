@@ -269,7 +269,7 @@ export function InviteStaffDialog({ action }: { action: Action }) {
   return (
     <FormDialog
       title="Invite staff member"
-      description="They get an invitation email. When they accept it, their account activates and they sign in with the temporary password 1234567, then must create their own password before using anything."
+      description="They receive an eight-digit code and a direct link to Vector Control. They enter the code and create their password in the control panel. No invitation acceptance is required."
       triggerLabel="Invite staff"
       action={action}
       submitLabel="Send invitation"
