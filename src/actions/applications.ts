@@ -81,6 +81,7 @@ export async function submitApplication(formData: FormData) {
   }
 
   revalidatePath('/recruitment');
+    revalidatePath('/mission-30-applications');
   redirect('/careers?submitted=1');
 }
 
@@ -105,6 +106,7 @@ export async function updateApplicationStatus(formData: FormData) {
     if (error) throw new Error('Could not update this application');
 
     revalidatePath('/recruitment');
+    revalidatePath('/mission-30-applications');
     return withAuditWarning('Application updated', await audit('update', 'staff_application', id, { status }));
   });
 }
@@ -144,6 +146,7 @@ export async function approveApplication(formData: FormData) {
     if (updateError) throw new Error('Invitation sent, but the application status could not be updated.');
 
     revalidatePath('/recruitment');
+    revalidatePath('/mission-30-applications');
     revalidatePath('/staff');
     return withAuditWarning(
       `Application approved. An invitation was sent to ${application.email}. When they accept it from their email the account activates, and they sign in with the temporary password ${DEFAULT_PASSWORD} and must then create their own password.`,
