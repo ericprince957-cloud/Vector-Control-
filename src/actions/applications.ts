@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, withAuditWarning } from './helpers';
-import { inviteWithDefaultPassword, DEFAULT_PASSWORD } from '@/lib/invite';
+import { inviteWithActivationCode } from '@/lib/invite';
 
 const applicationSchema = z.object({
   full_name: z.string().trim().min(2).max(160),
@@ -126,7 +126,7 @@ export async function approveApplication(formData: FormData) {
     if (lookupError || !application) throw new Error('Could not find this application');
     if (application.status === 'approved') throw new Error('This application has already been approved');
 
-    const invitedUser = await inviteWithDefaultPassword(admin, {
+    const invitedUser = await inviteWithActivationCode(admin, {
       email: application.email,
       fullName: application.full_name,
       role: 'staff',
@@ -149,7 +149,7 @@ export async function approveApplication(formData: FormData) {
     revalidatePath('/mission-30-applications');
     revalidatePath('/staff');
     return withAuditWarning(
-      `Application approved. An invitation was sent to ${application.email}. When they accept it from their email the account activates, and they sign in with the temporary password ${DEFAULT_PASSWORD} and must then create their own password.`,
+      `Application approved. A one-time activation code and Vector Control link were sent to ${application.email}. They can enter the code and create their own password directly in the control panel.`,
       await audit('approve_and_invite', 'staff_application', id, { email: application.email, user_id: invitedUser.id })
     );
   });
