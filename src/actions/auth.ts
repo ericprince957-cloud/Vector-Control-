@@ -156,7 +156,8 @@ export async function activateInvitedAccount(formData: FormData) {
     .eq('email', email).eq('code_hash', codeHash).is('used_at', null)
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
 
-  if (error || !invite) {
+  if (error) fail('We could not verify this invitation. Please try again.');
+  if (!invite) {
     const { data: latest } = await admin.from('staff_invitation_codes')
       .select('id,attempts,used_at,expires_at').eq('email', email)
       .is('used_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
