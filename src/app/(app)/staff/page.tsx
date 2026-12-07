@@ -63,7 +63,7 @@ export default async function StaffPage() {
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
               {team.length > 0
                 ? 'Your first teammate is on the board. Keep work visible, assign clear ownership and track progress from one place.'
-                : 'Invite trusted people and let them securely activate their own access by accepting your invitation.'}
+                : 'Invite trusted people. They receive a one-time code and activate their account directly in Vector Control.'}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3 rounded-lg border border-white/10 bg-black/25 px-4 py-3">
@@ -76,7 +76,7 @@ export default async function StaffPage() {
       <section className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric icon={<Users2 size={17} />} label="Total team" value={team.length} note="Staff and admins" />
         <Metric icon={<ShieldCheck size={17} />} label="Active members" value={active.length} note="Can access Vector Control" tone="green" />
-        <Metric icon={<Clock3 size={17} />} label="Awaiting invitation acceptance" value={pending.length} note="Waiting for invitee to accept" tone={pending.length ? 'gold' : 'default'} />
+        <Metric icon={<Clock3 size={17} />} label="Awaiting activation" value={pending.length} note="Waiting for code verification" tone={pending.length ? 'gold' : 'default'} />
         <Metric icon={<CheckCircle2 size={17} />} label="Tasks completed" value={(tasks ?? []).filter((task) => task.status === 'done' && team.some((person) => person.id === task.assigned_to)).length} note="Across the whole team" />
       </section>
 
@@ -95,7 +95,7 @@ export default async function StaffPage() {
         <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold/10 text-gold"><Target size={17} /></div>
-            <div><h3 className="text-sm font-semibold text-text">Founder control</h3><p className="mt-1 text-xs leading-5 text-muted">Only you can approve applicants, invite staff, change access levels or remove team accounts. Approved invitees become active automatically after accepting their secure invitation.</p></div>
+            <div><h3 className="text-sm font-semibold text-text">Founder control</h3><p className="mt-1 text-xs leading-5 text-muted">Only you can approve applicants, invite staff, change access levels or remove team accounts. Invitees activate their account by entering a one-time code and creating a password in Vector Control.</p></div>
           </div>
         </div>
       </section>
@@ -109,7 +109,7 @@ export default async function StaffPage() {
         <div className="rounded-xl border border-dashed border-line-strong bg-surface px-5 py-12 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gold/10 text-gold"><UserRoundPlus size={22} /></div>
           <h3 className="text-sm font-semibold text-text">Your first team member starts here</h3>
-          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-muted">Invite a trusted teammate. Once they accept the invitation, their account activates. They sign in with the temporary password 1234567 and must create their own.</p>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-muted">Invite a trusted teammate. They receive a one-time code and a link to Vector Control, where they verify the code and create their password.</p>
           <div className="mt-4"><InviteStaffDialog action={inviteStaff} /></div>
         </div>
       ) : (
