@@ -21,7 +21,7 @@ export async function inviteStaff(formData: FormData) {
     if (!['admin', 'staff'].includes(role)) throw new Error('Invalid role');
 
     const admin = await createAdminClient();
-    const user = await inviteWithDefaultPassword(admin, {
+    const user = await inviteWithActivationCode(admin, {
       email,
       fullName: fullName || email.split('@')[0],
       role: role as 'staff' | 'admin',
