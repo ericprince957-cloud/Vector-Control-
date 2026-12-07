@@ -59,7 +59,7 @@ export default async function Mission30ApplicantsPage() {
               <p><strong className="text-text">WhatsApp:</strong> {a.whatsapp || 'Not provided'}</p>
               {a.linkedin_url ? <a className="text-gold underline" href={a.linkedin_url} target="_blank" rel="noreferrer">LinkedIn</a> : null}
             </div>
-            <div className="rounded-[5px] bg-surface-2 p-3 text-sm leading-6 text-muted"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-text">Applicant's response</p>{a.cover_letter || 'No response provided.'}</div>
+            <div className="rounded-[5px] bg-surface-2 p-3 text-sm leading-6 text-muted"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-text">Applicant&apos;s response</p>{a.cover_letter || 'No response provided.'}</div>
           </div>
           <p className="mt-3 text-[10px] text-muted">Applied {formatDate(a.created_at)}</p>
           {a.admin_notes ? <p className="mt-2 text-xs text-muted"><strong className="text-text">Internal note:</strong> {a.admin_notes}</p> : null}
