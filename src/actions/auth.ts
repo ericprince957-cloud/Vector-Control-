@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { DEFAULT_PASSWORD } from '@/lib/invite';
+import { createHash } from 'node:crypto';
 
 export async function login(formData: FormData) {
   const supabase = await createClient();
@@ -135,5 +135,54 @@ export async function changeFirstPassword(formData: FormData) {
   const { error: flagError } = await admin.from('profiles').update({ must_change_password: false }).eq('id', user.id);
   if (flagError) fail('Password saved, but we could not finish setup. Please contact the founder before signing out.');
 
+  redirect('/overview');
+}
+
+/** Verify a one-time staff invitation code and establish the first password. */
+export async function activateInvitedAccount(formData: FormData) {
+  const email = String(formData.get('email') ?? '').trim().toLowerCase();
+  const code = String(formData.get('code') ?? '').replace(/\s/g, '');
+  const password = String(formData.get('password') ?? '');
+  const confirm = String(formData.get('confirm') ?? '');
+  const fail = (message: string): never => redirect('/activate?email=' + encodeURIComponent(email) + '&error=' + encodeURIComponent(message));
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('Enter the email address that received your invitation.');
+  if (!/^\d{8}$/.test(code)) fail('Enter the eight-digit code from your invitation email.');
+  if (password.length < 10) fail('Your password must contain at least 10 characters.');
+  if (password !== confirm) fail('Your passwords do not match.');
+
+  const admin = await createAdminClient();
+  const codeHash = createHash('sha256').update(code).digest('hex');
+  const { data: invite, error } = await admin.from('staff_invitation_codes')
+    .select('id,user_id,expires_at,used_at,attempts')
+    .eq('email', email).eq('code_hash', codeHash).is('used_at', null)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+
+  if (error || !invite) {
+    const { data: latest } = await admin.from('staff_invitation_codes')
+      .select('id,attempts,used_at,expires_at').eq('email', email)
+      .is('used_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (latest && latest.attempts < 5 && new Date(latest.expires_at) > new Date()) {
+      await admin.from('staff_invitation_codes').update({ attempts: latest.attempts + 1 }).eq('id', latest.id);
+    }
+    fail('That code is incorrect or expired. Check your email or ask the founder to resend the invitation.');
+  }
+  if (invite.used_at || new Date(invite.expires_at) <= new Date()) fail('This activation code has expired. Ask the founder to send a new invitation.');
+  if (invite.attempts >= 5) fail('Too many incorrect attempts. Ask the founder to send a new invitation.');
+
+  const { data: claimed, error: claimError } = await admin.from('staff_invitation_codes')
+    .update({ used_at: new Date().toISOString() }).eq('id', invite.id).is('used_at', null).select('id').maybeSingle();
+  if (claimError || !claimed) fail('This activation code has already been used. Ask the founder to send a new invitation.');
+
+  const { error: passwordError } = await admin.auth.admin.updateUserById(invite.user_id, { password, email_confirm: true });
+  if (passwordError) fail('We could not set your password. Contact the founder for a new activation code.');
+
+  const { error: profileError } = await admin.from('profiles').update({
+    is_active: true, invitation_pending: false, must_change_password: false
+  }).eq('id', invite.user_id);
+  if (profileError) fail('Your password was saved, but account activation needs founder assistance.');
+
+  const supabase = await createClient();
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+  if (signInError) fail('Your account is activated. Please sign in with your new password.');
   redirect('/overview');
 }
