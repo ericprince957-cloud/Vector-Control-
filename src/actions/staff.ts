@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
-import { inviteWithDefaultPassword, DEFAULT_PASSWORD } from '@/lib/invite';
+import { inviteWithDefaultPassword } from '@/lib/invite';
 
 /**
  * Staff invitation — founder only, verified server-side. Privileged profile
@@ -28,7 +28,7 @@ export async function inviteStaff(formData: FormData) {
       source: 'vector_control'
     });
     revalidatePath('/staff');
-    return withAuditWarning(`Invitation sent to ${email} (${role}). When they accept it from their email, the account activates and they sign in with the temporary password ${DEFAULT_PASSWORD}, then must create their own password.`, await audit('invite', 'staff', user.id, { email, role, by: founder.id }));
+    return withAuditWarning(`Invitation email with a one-time activation code sent to ${email} (${role}). The recipient opens Vector Control, enters the code and creates their password.`, await audit('invite', 'staff', user.id, { email, role, by: founder.id }));
   });
 }
 
