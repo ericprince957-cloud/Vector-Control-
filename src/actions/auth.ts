@@ -126,7 +126,6 @@ export async function changeFirstPassword(formData: FormData) {
   const fail = (m: string): never => redirect('/change-password?error=' + encodeURIComponent(m));
   if (password.length < 8) fail('Password must be at least 8 characters');
   if (password !== confirm) fail('Passwords do not match');
-  if (password === DEFAULT_PASSWORD) fail('Choose a different password. The temporary password cannot be reused.');
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) fail('Could not update your password. Try a stronger one.');
