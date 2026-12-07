@@ -50,6 +50,7 @@ export async function submitMission30Application(formData: FormData) {
     whatsapp: data.whatsapp || null,
     location: data.location,
     position: 'Mission 30 Sales Representative',
+    recruitment_source: 'mission_30_public_registration',
     employment_type: 'commission',
     experience_level: data.experience_level,
     years_experience: data.years_experience ?? null,
