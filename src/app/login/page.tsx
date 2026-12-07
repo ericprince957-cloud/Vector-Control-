@@ -3,19 +3,17 @@ import { login, requestPasswordReset } from '@/actions/auth';
 import { AuthFrame } from '@/components/auth-frame';
 import { SubmitButton } from '@/components/submit-button';
 import { Field, Input, Notice } from '@/components/ui';
-import { DEFAULT_PASSWORD } from '@/lib/invite';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; accepted?: string; next?: string }> }) {
-  const { error, message, accepted, next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; next?: string }> }) {
+  const { error, message, next } = await searchParams;
 
   return (
     <AuthFrame title="Sign in" subtitle="Use your Vector Codes staff account.">
       <div className="space-y-4">
         {error ? <Notice tone="danger">{error}</Notice> : null}
         {message ? <Notice>{message}</Notice> : null}
-        {accepted ? <Notice>Invitation accepted. Sign in with your email and the temporary password <b>{DEFAULT_PASSWORD}</b>. You will be asked to create your own password straight away.</Notice> : null}
 
         <form action={login} className="space-y-4">
           {next ? <input type="hidden" name="next" value={next} /> : null}
