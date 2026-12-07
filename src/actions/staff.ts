@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { requireFounderForAction } from '@/lib/auth';
 import { runAction, audit, blankToNull, withAuditWarning } from './helpers';
-import { inviteWithDefaultPassword } from '@/lib/invite';
+import { inviteWithActivationCode } from '@/lib/invite';
 
 /**
  * Staff invitation — founder only, verified server-side. Privileged profile
