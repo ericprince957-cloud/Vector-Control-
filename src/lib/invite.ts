@@ -1,4 +1,4 @@
-import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type InviteInput = {
@@ -16,7 +16,9 @@ export async function inviteWithActivationCode(admin: SupabaseClient, input: Inv
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) throw new Error('RESEND_API_KEY is missing. Configure Resend before sending staff invitations.');
   const from = process.env.CHAT_EMAIL_FROM || 'Vector Control <noreply@vectorcodes.com.ng>';
-  const temporaryPassword = randomUUID() + randomUUID() + 'V!';
+  // Supabase Auth enforces a 72-byte maximum password length. This is a
+  // cryptographically random, unshared bootstrap password; the invitee replaces it.
+  const temporaryPassword = randomBytes(32).toString('base64url');
   const { data, error } = await admin.auth.admin.createUser({
     email: input.email,
     password: temporaryPassword,
