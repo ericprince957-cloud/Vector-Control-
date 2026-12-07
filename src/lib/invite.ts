@@ -12,7 +12,7 @@ const hashCode = (code: string) => createHash('sha256').update(code).digest('hex
 const escapeHtml = (value: string) => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 export async function inviteWithActivationCode(admin: SupabaseClient, input: InviteInput) {
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://control.vectorcodes.com.ng').replace(/\/$/,'');
+  const appUrl = (process.env.CONTROL_PANEL_URL || 'https://control.vectorcodes.com.ng').replace(/\/$/,'');
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) throw new Error('RESEND_API_KEY is missing. Configure Resend before sending staff invitations.');
   const from = process.env.CHAT_EMAIL_FROM || 'Vector Control <noreply@vectorcodes.com.ng>';
