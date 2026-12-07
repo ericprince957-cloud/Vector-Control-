@@ -35,6 +35,10 @@ export default async function RecruitmentPage() {
   return (
     <>
       <PageHeader title="Recruitment" description="Review applicants for the Sales Representative role. Approving sends an invitation. After they accept it they sign in with the temporary password 1234567 and must create their own." />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[5px] border border-gold/30 bg-surface p-4">
+        <div><p className="text-sm font-semibold">Mission 30 applications</p><p className="mt-1 text-xs text-muted">Review public registrations for the Nigeria-wide campaign.</p></div>
+        <a href="/mission-30-applications" className="rounded-[5px] border border-gold/50 px-3 py-2 text-xs font-semibold text-gold hover:bg-gold/10">Open Mission 30 applicants →</a>
+      </div>
       {error ? <p role="alert" className="mb-4 rounded border border-danger/40 p-3 text-sm text-danger">Could not load applications. Check the recruitment table permissions.</p> : null}
       <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {counts.map((item) => <div key={item.status} className="rounded-[5px] border border-line bg-surface p-3"><p className="text-[10px] uppercase tracking-wider text-muted">{item.status.replace('_', ' ')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{item.count}</p></div>)}
