@@ -164,21 +164,22 @@ export async function activateInvitedAccount(formData: FormData) {
     if (latest && latest.attempts < 5 && new Date(latest.expires_at) > new Date()) {
       await admin.from('staff_invitation_codes').update({ attempts: latest.attempts + 1 }).eq('id', latest.id);
     }
-    fail('That code is incorrect or expired. Check your email or ask the founder to resend the invitation.');
+    return fail('That code is incorrect or expired. Check your email or ask the founder to resend the invitation.');
   }
-  if (invite.used_at || new Date(invite.expires_at) <= new Date()) fail('This activation code has expired. Ask the founder to send a new invitation.');
-  if (invite.attempts >= 5) fail('Too many incorrect attempts. Ask the founder to send a new invitation.');
+  const validInvite = invite;
+  if (validInvite.used_at || new Date(validInvite.expires_at) <= new Date()) fail('This activation code has expired. Ask the founder to send a new invitation.');
+  if (validInvite.attempts >= 5) fail('Too many incorrect attempts. Ask the founder to send a new invitation.');
 
   const { data: claimed, error: claimError } = await admin.from('staff_invitation_codes')
-    .update({ used_at: new Date().toISOString() }).eq('id', invite.id).is('used_at', null).select('id').maybeSingle();
+    .update({ used_at: new Date().toISOString() }).eq('id', validInvite.id).is('used_at', null).select('id').maybeSingle();
   if (claimError || !claimed) fail('This activation code has already been used. Ask the founder to send a new invitation.');
 
-  const { error: passwordError } = await admin.auth.admin.updateUserById(invite.user_id, { password, email_confirm: true });
+  const { error: passwordError } = await admin.auth.admin.updateUserById(validInvite.user_id, { password, email_confirm: true });
   if (passwordError) fail('We could not set your password. Contact the founder for a new activation code.');
 
   const { error: profileError } = await admin.from('profiles').update({
     is_active: true, invitation_pending: false, must_change_password: false
-  }).eq('id', invite.user_id);
+  }).eq('id', validInvite.user_id);
   if (profileError) fail('Your password was saved, but account activation needs founder assistance.');
 
   const supabase = await createClient();
