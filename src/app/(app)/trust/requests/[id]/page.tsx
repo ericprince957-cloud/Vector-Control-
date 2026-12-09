@@ -4,6 +4,7 @@ import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
 import { requireFounder } from '@/lib/auth';
 import { createTrustAdminClient, isTrustAdminConfigured } from '@/lib/trust/admin';
 import { TrustReviewForm } from './review-form';
+import { TrustBadgeManagement } from './badge-management';
 
 export default async function VectorTrustRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireFounder();
@@ -21,9 +22,10 @@ export default async function VectorTrustRequestDetailPage({ params }: { params:
 
   if (error || !request) notFound();
 
-  const [requesterResult, reviewResult] = await Promise.all([
+  const [requesterResult, reviewResult, badgeResult] = await Promise.all([
     supabase.auth.admin.getUserById(request.requester_id),
-    supabase.from('verification_reviews').select('id,decision,notes,reviewer_email,reviewer_name,created_at').eq('request_id', id).order('created_at', { ascending: false })
+    supabase.from('verification_reviews').select('id,decision,notes,reviewer_email,reviewer_name,created_at').eq('request_id', id).order('created_at', { ascending: false }),
+    supabase.from('verification_badges').select('id,public_code,public_status,expires_at,revoked_at').eq('request_id', id).maybeSingle()
   ]);
   const requesterEmail = requesterResult.data.user?.email || '';
   const selfReview = requesterEmail.toLowerCase() === profile.email.toLowerCase();
@@ -46,7 +48,7 @@ export default async function VectorTrustRequestDetailPage({ params }: { params:
 
           <section className="rounded-md border border-line bg-surface p-4 sm:p-5"><h2 className="text-sm font-semibold">Review history</h2>{!reviewResult.data?.length ? <p className="mt-3 text-xs text-muted">No decisions recorded yet.</p> : <div className="mt-3 space-y-3">{reviewResult.data.map((item:any)=><div key={item.id} className="border-l-2 border-gold/50 pl-3"><p className="text-xs font-medium capitalize">{item.decision.replaceAll('_',' ')}</p><p className="mt-1 text-[10px] text-muted">{item.reviewer_name || item.reviewer_email || 'Reviewer'} · {new Date(item.created_at).toLocaleString('en-NG')}</p>{item.notes ? <p className="mt-1 whitespace-pre-wrap text-xs text-muted">{item.notes}</p> : null}</div>)}</div>}</section>
         </div>
-        <div className="space-y-5"><TrustReviewForm requestId={id} disabled={!canReview || selfReview} disabledReason={selfReview ? 'You cannot review a request submitted using this same email address. Use a different authorized reviewer account.' : !canReview ? 'This request has already reached a final status and cannot be reviewed again.' : undefined}/><div className="rounded-md border border-line bg-surface p-4"><h2 className="text-xs font-semibold">Review standard</h2><p className="mt-2 text-xs leading-5 text-muted">Check the submitted evidence, compare it with the information provided, record the exact scope of your checks, and do not imply registry, ownership or physical inspection confirmation unless it was actually performed.</p></div></div>
+        <div className="space-y-5"><TrustReviewForm requestId={id} disabled={!canReview || selfReview} disabledReason={selfReview ? 'You cannot review a request submitted using this same email address. Use a different authorized reviewer account.' : !canReview ? 'This request has already reached a final status and cannot be reviewed again.' : undefined}/>{badgeResult.data ? <TrustBadgeManagement badgeId={badgeResult.data.id} publicCode={badgeResult.data.public_code} status={badgeResult.data.public_status} expiresAt={badgeResult.data.expires_at} revokedAt={badgeResult.data.revoked_at} /> : null}<div className="rounded-md border border-line bg-surface p-4"><h2 className="text-xs font-semibold">Review standard</h2><p className="mt-2 text-xs leading-5 text-muted">Check the submitted evidence, compare it with the information provided, record the exact scope of your checks, and do not imply registry, ownership or physical inspection confirmation unless it was actually performed.</p></div></div>
       </div>
     </div>
   );
