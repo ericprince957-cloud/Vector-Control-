@@ -35,10 +35,11 @@ export function TrustBadgeManagement({ badgeId, publicCode, status, expiresAt, r
   }
 
   const revoked = status === 'revoked' || Boolean(revokedAt);
+  const publicUrl = 'https://vector-trust-vector-8c31.vercel.app/verify/' + encodeURIComponent(publicCode);
   return (
     <section className="rounded-md border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-gold">Issued badge</p><h2 className="mt-1 text-sm font-semibold">Certificate lifecycle</h2><p className="mt-1 break-all font-mono text-[10px] text-muted">{publicCode}</p></div>
+        <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-gold">Issued badge</p><h2 className="mt-1 text-sm font-semibold">Certificate lifecycle</h2><p className="mt-1 break-all font-mono text-[10px] text-muted">{publicCode}</p><a href={publicUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-[11px] text-gold hover:underline">Open public certificate ↗</a></div>
         <span className={revoked ? 'rounded border border-danger/30 px-2.5 py-1 text-[10px] text-danger' : 'rounded border border-success/30 px-2.5 py-1 text-[10px] text-success'}>{revoked ? 'Revoked' : status === 'expired' ? 'Expired' : 'Active / issued'}</span>
       </div>
       {message ? <p className="mt-4 rounded border border-success/25 bg-success/5 p-3 text-xs text-success">{message}</p> : null}
