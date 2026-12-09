@@ -8,8 +8,8 @@ type TrustUser = {
   id: string;
   email?: string;
   created_at: string;
-  last_sign_in_at?: string;
-  email_confirmed_at?: string;
+  last_sign_in_at?: string | null;
+  email_confirmed_at?: string | null;
 };
 
 export default async function VectorTrustUsersPage() {
