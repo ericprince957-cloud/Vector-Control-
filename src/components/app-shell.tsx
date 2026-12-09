@@ -79,6 +79,7 @@ const NAV: NavGroup[] = [
     title: 'Finance',
     items: [
       { href: '/finance', label: 'Payments & expenses', icon: Wallet, roles: ['founder', 'admin'] },
+      { href: '/invoices', label: 'Invoice generator', icon: Receipt, roles: ['founder', 'admin'] },
       { href: '/banking', label: 'Banking', icon: Landmark, roles: ['founder', 'admin'] },
       { href: '/expenses', label: 'Expenses', icon: Receipt, roles: ['founder', 'admin'] },
       { href: '/commissions', label: 'Commissions', icon: Percent },
