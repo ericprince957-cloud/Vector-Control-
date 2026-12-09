@@ -118,3 +118,10 @@ npm run build
 - [ ] Verify staff cannot read financial tables or views through the Data API.
 - [ ] Reconcile migration files into a reproducible clean baseline.
 - [ ] Complete mobile and end-to-end testing before hiring.
+
+
+## Vector Trust workspace
+
+Vector Trust is available as a founder-only workspace inside the same Vector Control application. It keeps its own Supabase project (`ygyiylysnpbcacwwsvxw`) and verification records; its database is not merged with the Vector Control CRM database.
+
+Configure `VECTOR_TRUST_SUPABASE_URL` and `VECTOR_TRUST_SUPABASE_SERVICE_ROLE_KEY` in local/Vercel server environments. The service-role key must never use a `NEXT_PUBLIC_` prefix or be imported into client components. Trust admin pages and review actions require the authenticated, active Vector Control founder profile before the separate database is accessed. Review decisions are recorded in Vector Trust's review history and event log, and the database function rejects reviews where the reviewer email matches the applicant email.
