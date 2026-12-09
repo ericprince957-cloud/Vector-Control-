@@ -71,7 +71,7 @@ export function InvoiceGenerator() {
             <button type="button" onClick={()=>window.print()} className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-black hover:bg-gold/90">Download / Print PDF</button>
             <button type="button" onClick={()=>{setClient({company:'',contact:'',email:'',address:''});setItems([{id:Date.now(),description:'',quantity:1,rate:0}]);setDiscount(0);setTaxRate(0);setDeposit(0);}} className="rounded-lg border border-line px-4 py-2.5 text-sm text-muted hover:text-text">Clear form</button>
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-muted">Use your browser's print dialog and choose “Save as PDF”. This generator creates a printable invoice; it does not record payments or change the finance ledger.</p>
+          <p className="mt-3 text-[11px] leading-5 text-muted">Use your browser&apos;s print dialog and choose “Save as PDF”. This generator creates a printable invoice; it does not record payments or change the finance ledger.</p>
         </div>
       </section>
 
