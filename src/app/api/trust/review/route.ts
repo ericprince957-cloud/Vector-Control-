@@ -20,8 +20,23 @@ export async function POST(request: Request) {
     if (decision === 'approved' && !scopeSummary) return NextResponse.json({ error: 'Verification scope is required before issuing a badge.' }, { status: 400 });
 
     const supabase = createTrustAdminClient();
+    const { data: requestRecord, error: requestError } = await supabase
+      .from('verification_requests')
+      .select('requester_id')
+      .eq('id', requestId)
+      .single();
+    if (requestError || !requestRecord) return NextResponse.json({ error: 'Verification request not found.' }, { status: 404 });
+
+    const { data: applicant, error: applicantError } = await supabase.auth.admin.getUserById(requestRecord.requester_id);
+    if (applicantError) return NextResponse.json({ error: 'Unable to verify the applicant identity.' }, { status: 502 });
+    const requesterEmail = applicant.user?.email || '';
+    if (requesterEmail && requesterEmail.toLowerCase() === profile.email.toLowerCase()) {
+      return NextResponse.json({ error: 'You cannot review a request submitted using your own email address.' }, { status: 403 });
+    }
+
     const { data, error } = await supabase.rpc('admin_review_verification_request', {
       p_request_id: requestId,
+      p_requester_email: requesterEmail,
       p_decision: decision,
       p_notes: notes || null,
       p_reviewer_email: profile.email,
