@@ -35,6 +35,17 @@ const REALTY_NAV: NavGroup[] = [
   }
 ];
 
+const TRUST_NAV: NavGroup[] = [
+  {
+    title: 'Vector Trust',
+    items: [
+      { href: '/trust/overview', label: 'Overview', icon: LayoutDashboard, roles: ['founder'] },
+      { href: '/trust/requests', label: 'Verification requests', icon: ShieldCheck, roles: ['founder'] },
+      { href: '/trust/audit', label: 'Review audit', icon: ScrollText, roles: ['founder'] }
+    ]
+  }
+];
+
 const NAV: NavGroup[] = [
   {
     title: 'Workspace',
@@ -90,7 +101,7 @@ function visible(item: NavItem, role: Role) {
 
 function Brand({ collapsed, company = 'Vector Codes' }: { collapsed?: boolean; company?: string }) {
   return (
-    <Link href={company === 'Vectors Realty' ? '/realty/overview' : '/overview'} className="flex items-center gap-3" aria-label="Vector Control home">
+    <Link href={company === 'Vectors Realty' ? '/realty/overview' : company === 'Vector Trust' ? '/trust/overview' : '/overview'} className="flex items-center gap-3" aria-label="Vector Control home">
       <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full" priority />
       {!collapsed ? (
         <div className="min-w-0 leading-tight">
@@ -102,7 +113,7 @@ function Brand({ collapsed, company = 'Vector Codes' }: { collapsed?: boolean; c
   );
 }
 
-function CompanySwitcher({ isRealty, compact = false }: { isRealty: boolean; compact?: boolean }) {
+function CompanySwitcher({ isRealty, isTrust, compact = false }: { isRealty: boolean; isTrust: boolean; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, () => setOpen(false), open);
@@ -118,14 +129,19 @@ function CompanySwitcher({ isRealty, compact = false }: { isRealty: boolean; com
         <div role="menu" className="absolute left-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-[6px] border border-line-strong bg-surface py-1 shadow-xl shadow-black/50">
           <p className="px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted">Switch company</p>
           <Link href="/overview" role="menuitem" onClick={() => setOpen(false)}
-            className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", !isRealty ? "text-gold" : "text-text")}>
+            className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", !isRealty && !isTrust ? "text-gold" : "text-text")}>
             <Building2 size={14} aria-hidden /> Vector Codes
-            {!isRealty ? <span className="ml-auto text-[10px]">Current</span> : null}
+            {!isRealty && !isTrust ? <span className="ml-auto text-[10px]">Current</span> : null}
           </Link>
           <Link href="/realty/overview" role="menuitem" onClick={() => setOpen(false)}
             className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", isRealty ? "text-gold" : "text-text")}>
             <Building size={14} aria-hidden /> Vectors Realty
             {isRealty ? <span className="ml-auto text-[10px]">Current</span> : null}
+          </Link>
+          <Link href="/trust/overview" role="menuitem" onClick={() => setOpen(false)}
+            className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", isTrust ? "text-gold" : "text-text")}>
+            <ShieldCheck size={14} aria-hidden /> Vector Trust
+            {isTrust ? <span className="ml-auto text-[10px]">Current</span> : null}
           </Link>
         </div>
       ) : null}
@@ -133,9 +149,9 @@ function CompanySwitcher({ isRealty, compact = false }: { isRealty: boolean; com
   );
 }
 
-function NavLinks({ role, collapsed, onNavigate, isRealty = false }: { role: Role; collapsed?: boolean; onNavigate?: () => void; isRealty?: boolean }) {
+function NavLinks({ role, collapsed, onNavigate, isRealty = false, isTrust = false }: { role: Role; collapsed?: boolean; onNavigate?: () => void; isRealty?: boolean; isTrust?: boolean }) {
   const pathname = usePathname();
-  const groups = isRealty ? REALTY_NAV : NAV;
+  const groups = isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV;
   return (
     <nav aria-label="Primary" className="vc-scroll flex-1 overflow-y-auto px-4 pb-4">
       {groups.map((group) => {
@@ -273,16 +289,17 @@ function UserMenu({ fullName, email, role, logout }: { fullName: string; email: 
 }
 
 const LABELS: Record<string, string> = Object.fromEntries(
-  [...NAV, ...REALTY_NAV].flatMap((g) => g.items.map((i) => [i.href.split('/').filter(Boolean)[0] === 'realty' ? i.href : i.href, i.label]))
+  [...NAV, ...REALTY_NAV, ...TRUST_NAV].flatMap((g) => g.items.map((i) => [i.href.split('/').filter(Boolean)[0] === 'realty' ? i.href : i.href, i.label]))
 );
 
 function Breadcrumbs({ pathname }: { pathname: string }) {
   const parts = pathname.split('/').filter(Boolean);
   const isRealty = parts[0] === 'realty';
-  const root = isRealty ? 'Vectors Realty' : 'Vector Codes';
-  const section = '/' + parts.slice(0, isRealty ? 2 : 1).join('/');
-  const sectionLabel = LABELS[section] ?? (parts[isRealty ? 1 : 0] ?? 'Overview').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  const detail = parts.length > (isRealty ? 2 : 1);
+  const isTrust = parts[0] === 'trust';
+  const root = isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
+  const section = '/' + parts.slice(0, (isRealty || isTrust) ? 2 : 1).join('/');
+  const sectionLabel = LABELS[section] ?? (parts[(isRealty || isTrust) ? 1 : 0] ?? 'Overview').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const detail = parts.length > ((isRealty || isTrust) ? 2 : 1);
   return (
     <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-xs text-muted md:flex">
       <span>{root}</span>
@@ -340,6 +357,8 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
   const router = useRouter();
   const pathname = usePathname();
   const isRealty = pathname.startsWith('/realty');
+  const isTrust = pathname.startsWith('/trust');
+  const workspaceName = isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
 
   // Restore sidebar preference (per browser) after hydration.
   useEffect(() => {
@@ -375,7 +394,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
   }
 
   const commands: Command[] = [
-    ...(isRealty ? REALTY_NAV : NAV).flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.href, label: i.label, group: 'Go to · ' + g.title, href: i.href }))),
+    ...(isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV).flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.href, label: i.label, group: 'Go to · ' + g.title, href: i.href }))),
     ...QUICK_CREATE.filter((q) => !q.roles || q.roles.includes(role)).map((q) => ({ id: 'c-' + q.label, label: q.label, group: 'Create', href: q.href })),
     { id: 'theme', label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', group: 'Preferences', run: toggleTheme }
   ];
@@ -415,10 +434,10 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
         )}
       >
         <div className={cn('flex h-[72px] shrink-0 items-center', collapsed ? 'justify-center' : 'justify-between gap-2 px-5')}>
-          <Brand collapsed={collapsed} company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
-          {role === 'founder' && !collapsed ? <CompanySwitcher isRealty={isRealty} /> : null}
+          <Brand collapsed={collapsed} company={workspaceName} />
+          {role === 'founder' && !collapsed ? <CompanySwitcher isRealty={isRealty} isTrust={isTrust} /> : null}
         </div>
-        <NavLinks role={role} collapsed={collapsed} isRealty={isRealty} />
+        <NavLinks role={role} collapsed={collapsed} isRealty={isRealty} isTrust={isTrust} />
         {!collapsed ? (
           <div className="mx-4 mb-2 flex items-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-[11px] text-muted">
             <span className="vc-led vc-led-live" aria-hidden />
@@ -442,15 +461,15 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
           <div className="absolute inset-0 bg-black/75" onClick={() => setDrawer(false)} aria-hidden />
           <div className="vc-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col">
             <div className="flex h-14 items-center justify-between gap-2 border-b border-line px-4">
-              <Brand company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
+              <Brand company={workspaceName} />
               <div className="flex items-center gap-1">
-                {role === 'founder' ? <CompanySwitcher isRealty={isRealty} /> : null}
+                {role === 'founder' ? <CompanySwitcher isRealty={isRealty} isTrust={isTrust} /> : null}
                 <button type="button" aria-label="Close menu" onClick={() => setDrawer(false)} className="flex h-10 w-10 items-center justify-center text-muted">
                   <X size={20} />
                 </button>
               </div>
             </div>
-            <NavLinks role={role} isRealty={isRealty} onNavigate={() => setDrawer(false)} />
+            <NavLinks role={role} isRealty={isRealty} isTrust={isTrust} onNavigate={() => setDrawer(false)} />
           </div>
         </div>
       ) : null}
@@ -463,7 +482,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
             <Menu size={20} />
           </button>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            <Brand collapsed company={isRealty ? 'Vectors Realty' : 'Vector Codes'} />
+            <Brand collapsed company={workspaceName} />
           </div>
           <Breadcrumbs pathname={pathname} />
 
