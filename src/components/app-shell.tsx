@@ -41,6 +41,7 @@ const TRUST_NAV: NavGroup[] = [
     items: [
       { href: '/trust/overview', label: 'Overview', icon: LayoutDashboard, roles: ['founder'] },
       { href: '/trust/requests', label: 'Verification requests', icon: ShieldCheck, roles: ['founder'] },
+      { href: '/trust/users', label: 'Users', icon: Users, roles: ['founder'] },
       { href: '/trust/audit', label: 'Review audit', icon: ScrollText, roles: ['founder'] }
     ]
   }
