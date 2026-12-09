@@ -12,7 +12,12 @@ export async function POST(request: Request) {
     const decision = body.decision;
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
     const scopeSummary = typeof body.scopeSummary === 'string' ? body.scopeSummary.trim() : '';
-    const expiresAt = typeof body.expiresAt === 'string' && body.expiresAt ? new Date(body.expiresAt).toISOString() : null;
+    let expiresAt: string | null = null;
+    if (typeof body.expiresAt === 'string' && body.expiresAt) {
+      const parsedExpiry = new Date(body.expiresAt);
+      if (!Number.isFinite(parsedExpiry.getTime())) return NextResponse.json({ error: 'Choose a valid badge expiry date.' }, { status: 400 });
+      expiresAt = parsedExpiry.toISOString();
+    }
 
     if (!/^[0-9a-f-]{36}$/i.test(requestId)) return NextResponse.json({ error: 'Invalid request identifier.' }, { status: 400 });
     if (!['approved','rejected','request_more_information'].includes(decision)) return NextResponse.json({ error: 'Choose a valid review decision.' }, { status: 400 });
@@ -32,6 +37,15 @@ export async function POST(request: Request) {
     const requesterEmail = applicant.user?.email || '';
     if (requesterEmail && requesterEmail.toLowerCase() === profile.email.toLowerCase()) {
       return NextResponse.json({ error: 'You cannot review a request submitted using your own email address.' }, { status: 403 });
+    }
+
+    if (decision === 'approved') {
+      const { count, error: evidenceError } = await supabase
+        .from('verification_evidence')
+        .select('id', { count: 'exact', head: true })
+        .eq('request_id', requestId);
+      if (evidenceError) return NextResponse.json({ error: 'Unable to confirm submitted evidence.' }, { status: 502 });
+      if (!count) return NextResponse.json({ error: 'This request has no uploaded evidence. Ask the applicant to submit evidence before approval.' }, { status: 400 });
     }
 
     const { data, error } = await supabase.rpc('admin_review_verification_request', {
