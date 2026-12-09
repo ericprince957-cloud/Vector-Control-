@@ -9,7 +9,7 @@ const today = new Date().toISOString().slice(0, 10);
 const nextMonth = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
 
 export function InvoiceGenerator() {
-  const [invoiceNo, setInvoiceNo] = useState(() => \`VC-\${new Date().getFullYear()}-\${String(Date.now()).slice(-6)}\`);
+  const [invoiceNo, setInvoiceNo] = useState(() => `VC-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`);
   const [issueDate, setIssueDate] = useState(today);
   const [dueDate, setDueDate] = useState(nextMonth);
   const [currency, setCurrency] = useState('NGN');
@@ -55,7 +55,7 @@ export function InvoiceGenerator() {
               <label className="text-[11px] text-muted sm:col-span-1">Description<input value={item.description} onChange={e=>updateItem(item.id,{description:e.target.value})} placeholder="Service or deliverable" className="vc-input mt-1 w-full" /></label>
               <label className="text-[11px] text-muted">Qty<input type="number" min="0" value={item.quantity} onChange={e=>updateItem(item.id,{quantity:Number(e.target.value)})} className="vc-input mt-1 w-full" /></label>
               <label className="text-[11px] text-muted">Rate<input type="number" min="0" value={item.rate} onChange={e=>updateItem(item.id,{rate:Number(e.target.value)})} className="vc-input mt-1 w-full" /></label>
-              <button type="button" disabled={items.length===1} onClick={()=>setItems(current=>current.filter(x=>x.id!==item.id))} aria-label={\`Remove item \${index+1}\`} className="mt-5 h-9 rounded-lg text-muted hover:bg-red-500/10 hover:text-red-400 disabled:opacity-30">×</button>
+              <button type="button" disabled={items.length===1} onClick={()=>setItems(current=>current.filter(x=>x.id!==item.id))} aria-label={`Remove item ${index+1}`} className="mt-5 h-9 rounded-lg text-muted hover:bg-red-500/10 hover:text-red-400 disabled:opacity-30">×</button>
             </div>)}
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
