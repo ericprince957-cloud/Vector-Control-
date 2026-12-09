@@ -1,0 +1,11 @@
+import { requireFounder } from '@/lib/auth';
+import { createTrustAdminClient, isTrustAdminConfigured } from '@/lib/trust/admin';
+import { ScrollText } from 'lucide-react';
+
+export default async function VectorTrustAuditPage() {
+  await requireFounder();
+  if (!isTrustAdminConfigured()) return <div className="space-y-3"><h1 className="text-2xl font-semibold">Review audit</h1><p className="text-sm text-muted">Connect the Vector Trust private backend to view review history.</p></div>;
+  const supabase = createTrustAdminClient();
+  const { data, error } = await supabase.from('verification_reviews').select('id,decision,notes,reviewer_email,reviewer_name,control_actor_id,created_at,verification_requests(reference_code,verification_type)').order('created_at', { ascending: false }).limit(100);
+  return <div className="space-y-5"><div><p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold"><ScrollText size={14}/> Vector Trust</p><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review audit</h1><p className="mt-1 text-sm text-muted">A chronological record of administrator decisions.</p></div><section className="overflow-hidden rounded-md border border-line bg-surface">{error ? <p className="p-5 text-sm text-danger">{error.message}</p> : !data?.length ? <p className="p-6 text-sm text-muted">No review actions have been recorded yet.</p> : <div className="divide-y divide-line">{data.map((item:any)=>{const req=Array.isArray(item.verification_requests)?item.verification_requests[0]:item.verification_requests;return <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-4"><div><p className="text-sm font-medium capitalize">{item.decision.replaceAll('_',' ')}</p><p className="mt-1 text-xs text-muted">{req?.reference_code || 'Unknown request'} · {req?.verification_type || 'Verification'}</p><p className="mt-1 text-[10px] text-muted">{item.reviewer_name || item.reviewer_email || 'Reviewer'} · {new Date(item.created_at).toLocaleString('en-NG')}</p>{item.notes ? <p className="mt-2 max-w-2xl whitespace-pre-wrap text-xs text-muted">{item.notes}</p> : null}</div><span className="rounded border border-line px-2 py-1 text-[10px] capitalize text-muted">{item.reviewer_email || 'Internal reviewer'}</span></div>})}</div>}</section></div>;
+}
