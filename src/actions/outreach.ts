@@ -297,3 +297,105 @@ export async function importLeadsCSV(formData: FormData) {
     return withAuditWarning(`Imported ${rows.length} leads`, await audit('import', 'outreach', null, { count: rows.length }));
   });
 }
+
+
+/** Staff ask the founder to confirm a lead as a client. */
+export async function requestLeadConversion(formData: FormData) {
+  return runAction(async (profile) => {
+    if (profile.role !== 'staff') throw new Error('Only staff members can submit conversion requests.');
+    const id = String(formData.get('id') ?? '').trim();
+    const price = Number(formData.get('proposed_price') ?? 0);
+    const note = String(formData.get('staff_note') ?? '').trim().slice(0, 2000);
+    if (!id) throw new Error('Lead is missing.');
+    if (!Number.isFinite(price) || price <= 0) throw new Error('Enter the price the prospect has agreed to discuss.');
+    const supabase = await createClient();
+    const { data: lead, error: leadError } = await supabase.from('outreach_activities')
+      .select('id, lead_name, created_by, live_client_id, lead_status').eq('id', id).maybeSingle();
+    if (leadError) throw leadError;
+    if (!lead || lead.created_by !== profile.id) throw new Error('You can only request conversion for a lead you own.');
+    if (lead.live_client_id || lead.lead_status === 'converted') throw new Error('This lead is already a live client.');
+    const { data: existing } = await supabase.from('lead_conversion_requests').select('id,status').eq('outreach_id', id).in('status', ['pending','approved']).maybeSingle();
+    if (existing?.status === 'pending') throw new Error('A conversion request is already awaiting founder review.');
+    if (existing?.status === 'approved') throw new Error('This lead has already been approved.');
+    const { error } = await supabase.from('lead_conversion_requests').insert({
+      outreach_id: id, staff_id: profile.id, proposed_price: price, staff_note: note || null, status: 'pending'
+    });
+    if (error) throw error;
+    revalidatePath('/outreach');
+    revalidatePath('/staff');
+    revalidatePath(`/staff/${profile.id}`);
+    return withAuditWarning('Conversion request sent to the founder for approval.', await audit('conversion_requested', 'outreach', id, { lead: lead.lead_name, proposed_price: price }));
+  });
+}
+
+/** Founder-only decision. Approval creates the client and won deal; never a project or payment. */
+export async function reviewLeadConversionRequest(formData: FormData) {
+  return runAction(async (profile) => {
+    if (profile.role !== 'founder') throw new Error('Only the founder can review conversion requests.');
+    const requestId = String(formData.get('request_id') ?? '').trim();
+    const decision = String(formData.get('decision') ?? '').trim();
+    const founderNote = String(formData.get('founder_note') ?? '').trim().slice(0, 2000);
+    if (!requestId || !['approve','reject'].includes(decision)) throw new Error('Invalid review request.');
+    const supabase = await createClient();
+    const { data: request, error: requestError } = await supabase.from('lead_conversion_requests')
+      .select('id,outreach_id,staff_id,proposed_price,status').eq('id', requestId).maybeSingle();
+    if (requestError) throw requestError;
+    if (!request || request.status !== 'pending') throw new Error('This request has already been reviewed or is unavailable.');
+    if (decision === 'reject') {
+      const { data, error } = await supabase.from('lead_conversion_requests').update({
+        status: 'rejected', reviewed_by: profile.id, reviewed_at: new Date().toISOString(), founder_note: founderNote || null
+      }).eq('id', requestId).eq('status', 'pending').select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('This request was already reviewed.');
+      revalidatePath(`/staff/${request.staff_id}`);
+      revalidatePath('/staff');
+      return withAuditWarning('Conversion request rejected.', await audit('conversion_rejected', 'lead_conversion_request', requestId, { outreach_id: request.outreach_id, note: founderNote }));
+    }
+
+    const { data: lead, error: leadError } = await supabase.from('outreach_activities')
+      .select('id,lead_name,contact_name,phone,email,live_client_id,created_by')
+      .eq('id', request.outreach_id).maybeSingle();
+    if (leadError) throw leadError;
+    if (!lead || lead.live_client_id) throw new Error('The lead is missing or has already been converted.');
+    const { data: client, error: clientError } = await supabase.from('live_clients').insert({
+      client_name: lead.lead_name, contact_name: lead.contact_name || null, phone: lead.phone || null,
+      email: lead.email || null, notes: 'Conversion approved by founder from staff request.', created_by: profile.id
+    }).select('id').single();
+    if (clientError) throw clientError;
+    const { error: dealError } = await supabase.from('deals').insert({
+      title: lead.lead_name, live_client_id: client.id,
+      description: 'Client conversion approved by founder. Project and payment are not yet recorded.',
+      deal_value: request.proposed_price, currency: 'NGN', status: 'won',
+      won_at: new Date().toISOString(), assigned_to: request.staff_id, created_by: profile.id
+    });
+    if (dealError) {
+      await supabase.from('live_clients').delete().eq('id', client.id);
+      throw dealError;
+    }
+    const { error: leadUpdateError } = await supabase.from('outreach_activities')
+      .update({ lead_status: 'converted', live_client_id: client.id }).eq('id', lead.id).is('live_client_id', null);
+    if (leadUpdateError) {
+      await supabase.from('deals').delete().eq('live_client_id', client.id);
+      await supabase.from('live_clients').delete().eq('id', client.id);
+      throw leadUpdateError;
+    }
+    const { data: reviewed, error: reviewError } = await supabase.from('lead_conversion_requests').update({
+      status: 'approved', reviewed_by: profile.id, reviewed_at: new Date().toISOString(), founder_note: founderNote || null
+    }).eq('id', requestId).eq('status', 'pending').select('id');
+    if (reviewError || !reviewed?.length) {
+      await supabase.from('outreach_activities').update({ lead_status: 'interested', live_client_id: null }).eq('id', lead.id).eq('live_client_id', client.id);
+      await supabase.from('deals').delete().eq('live_client_id', client.id);
+      await supabase.from('live_clients').delete().eq('id', client.id);
+      if (reviewError) throw reviewError;
+      throw new Error('This request was reviewed elsewhere. No conversion was kept.');
+    }
+    await notifyPrivateChatEmails();
+    revalidatePath('/outreach');
+    revalidatePath('/live-clients');
+    revalidatePath('/deals');
+    revalidatePath('/overview');
+    revalidatePath('/staff');
+    revalidatePath(`/staff/${request.staff_id}`);
+    return withAuditWarning('Approved. The lead is now a live client and a won deal. No project or payment was created.', await audit('conversion_approved', 'outreach', lead.id, { client: lead.lead_name, price: request.proposed_price, staff_id: request.staff_id }));
+  });
+}
