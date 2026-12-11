@@ -14,10 +14,14 @@ export default async function StaffPayoutProfile({ params }: { params: Promise<{
   await requireFounder();
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: person }, { data: bank }, { data: entries, error }] = await Promise.all([
+  const [{ data: person }, { data: bank }, { data: entries, error }, { data: tasks }, { data: deals }, { data: outreach }, { data: lastLog }] = await Promise.all([
     supabase.from('profiles').select('id, full_name, email, role, is_active').eq('id', id).maybeSingle(),
     supabase.from('staff_bank_accounts').select('bank_name, account_name, account_number, updated_at').eq('user_id', id).maybeSingle(),
-    supabase.from('commission_entries').select('id, commission_amount, status, client_name, deal_title, created_at, payout_reference').eq('staff_id', id).order('created_at', { ascending: false })
+    supabase.from('commission_entries').select('id, commission_amount, status, client_name, deal_title, created_at, payout_reference').eq('staff_id', id).order('created_at', { ascending: false }),
+    supabase.from('tasks').select('id, status, due_at').eq('assigned_to', id),
+    supabase.from('deals').select('id, status').eq('assigned_to', id),
+    supabase.from('outreach_activities').select('id').eq('created_by', id),
+    supabase.from('audit_logs').select('created_at').eq('actor_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle()
   ]);
   if (!person || person.role === 'founder') notFound();
   const rows = entries ?? [];
@@ -34,6 +38,19 @@ export default async function StaffPayoutProfile({ params }: { params: Promise<{
         <StatCard label="Total paid" value={formatNGN(total('paid'))} tone="green" />
         <StatCard label="Outstanding commission" value={formatNGN(unpaid)} />
       </section>
+      <Card className="mb-5">
+        <CardHeader title="Performance overview" subtitle="Live counts from this staff member's assigned work and recorded activity." />
+        <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
+          <div><p className="text-xs text-muted">Outreach logged</p><p className="mt-1 text-2xl font-semibold tabular-nums">{outreach?.length ?? 0}</p></div>
+          <div><p className="text-xs text-muted">Deals won</p><p className="mt-1 text-2xl font-semibold tabular-nums">{deals?.filter((deal) => deal.status === 'won').length ?? 0}</p></div>
+          <div><p className="text-xs text-muted">Active pipeline</p><p className="mt-1 text-2xl font-semibold tabular-nums">{deals?.filter((deal) => !['won', 'lost'].includes(deal.status)).length ?? 0}</p></div>
+          <div><p className="text-xs text-muted">Tasks completed</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tasks?.filter((task) => task.status === 'done').length ?? 0}</p></div>
+        </div>
+        <div className="border-t border-line px-4 py-3 text-xs text-muted">
+          Open tasks: {tasks?.filter((task) => ['todo', 'in_progress'].includes(task.status)).length ?? 0}
+          {' · '}Last recorded activity: {lastLog?.created_at ? formatDate(lastLog.created_at) : 'No activity recorded'}
+        </div>
+      </Card>
       <Card className="mb-5">
         <CardHeader title="Bank details" subtitle="Private payout information — founder access only." />
         {bank ? (
