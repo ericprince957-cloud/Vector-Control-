@@ -30,7 +30,7 @@ export type CCData = {
   deadlines: { key: string; when: string; title: string; kind: string; href: string; late: boolean }[];
 };
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Section({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-3 mt-8 flex items-end justify-between">
       <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
