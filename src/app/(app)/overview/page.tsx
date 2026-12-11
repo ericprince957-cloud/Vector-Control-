@@ -155,6 +155,7 @@ export default async function OverviewPage() {
     dateText: new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }),
     roleLabel: isFounder ? 'Founder · Command center' : 'Admin · Command center',
     balance: availableBalance,
+    staffOverview,
     counts: {
       activeDeals: activeDeals.length, liveClients: liveClientCount, staff: staffCount, staffPending, staffHref: isFounder ? '/staff' : null, projectsTotal: projects.length,
       projectsActive: activeProjects.length, projectsDone: completedProjects.length,
