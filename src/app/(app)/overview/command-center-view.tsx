@@ -139,15 +139,21 @@ export function CommandCenterView({ d }: { d: CCData }) {
             {d.staffOverview.length === 0 ? <EmptyState title="No staff accounts found" /> : (
               <div className="divide-y divide-line">
                 {d.staffOverview.slice(0, 8).map((member, index) => (
-                  <div key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                  <Link
+                    key={member.id}
+                    href={`/staff/${member.id}`}
+                    aria-label={`Open ${member.name}'s staff profile`}
+                    className="group flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold sm:px-5"
+                  >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted">{index + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{member.name}</p>
+                      <p className="truncate text-sm font-semibold group-hover:text-gold">{member.name}</p>
                       <p className="mt-0.5 text-[11px] text-muted">{member.outreach} outreach · {member.deals} deals ({member.won} won) · {member.completedTasks}/{member.tasks} tasks completed</p>
                     </div>
                     <Badge tone={member.active ? 'green' : 'neutral'}>{member.active ? 'Active' : 'Inactive'}</Badge>
                     <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{member.activity} <span className="block text-[10px] font-normal text-muted">records</span></span>
-                  </div>
+                    <ArrowUpRight size={14} className="shrink-0 text-muted transition-colors group-hover:text-gold" aria-hidden />
+                  </Link>
                 ))}
               </div>
             )}
