@@ -15,7 +15,7 @@ export type CCData = {
   dateText: string;
   roleLabel: string;
   balance: number;
-  counts: { activeDeals: number; liveClients: number; staff: number; staffPending: number; staffHref: string | null; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
+  staffOverview: { id: string; name: string; active: boolean; outreach: number; deals: number; won: number; tasks: number; completedTasks: number; activity: number }[];\n  counts: { activeDeals: number; liveClients: number; staff: number; staffPending: number; staffHref: string | null; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
   conversion: number;
   monthly: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[];
   pipeline: { name: string; value: number }[];
@@ -129,6 +129,30 @@ export function CommandCenterView({ d }: { d: CCData }) {
           </div>
         </Card>
       </div>
+
+      {d.roleLabel.startsWith('Founder') ? (
+        <section className="mt-8">
+          <Section title="Team activity" action={<Link href="/staff" className="text-xs text-muted hover:text-text">Manage staff ›</Link>} />
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader title="Staff leaderboard" subtitle="Ranked by recorded outreach, assigned deals and task activity. This reflects saved records, not online presence." />
+            {d.staffOverview.length === 0 ? <EmptyState title="No staff accounts found" /> : (
+              <div className="divide-y divide-line">
+                {d.staffOverview.slice(0, 8).map((member, index) => (
+                  <div key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted">{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{member.name}</p>
+                      <p className="mt-0.5 text-[11px] text-muted">{member.outreach} outreach · {member.deals} deals ({member.won} won) · {member.completedTasks}/{member.tasks} tasks completed</p>
+                    </div>
+                    <Badge tone={member.active ? 'green' : 'neutral'}>{member.active ? 'Active' : 'Inactive'}</Badge>
+                    <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{member.activity} <span className="block text-[10px] font-normal text-muted">records</span></span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </section>
+      ) : null}
 
       <div className="vc-enter mt-4 grid gap-4 lg:grid-cols-12">
         {/* Needs attention as a checklist */}
