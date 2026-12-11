@@ -39,13 +39,13 @@ export default async function OverviewPage() {
   const [commRes, finRes, prospectsRes, dealsRes, paymentsRes, expensesRes, tasksRes, projectsRes, liveClientsRes, activityRes, balanceRes, teamRes] = await Promise.all([
     isFounder ? supabase.from('commission_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending') : empty,
     canViewFinance ? supabase.from('financial_overview').select('*').maybeSingle() : empty,
-    supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at').order('created_at', { ascending: false }),
-    supabase.from('deals').select('id, title, status, deal_value, amount_paid, currency, live_client_id, expected_close_date, updated_at, prospect:live_clients(company_name:client_name)'),
+    supabase.from('outreach_activities').select('id, company_name:lead_name, status:lead_status, next_follow_up_at, created_at, created_by').order('created_at', { ascending: false }),
+    supabase.from('deals').select('id, title, status, deal_value, amount_paid, currency, live_client_id, expected_close_date, updated_at, assigned_to, prospect:live_clients(company_name:client_name)'),
     canViewFinance
       ? supabase.from('payments').select('id, amount, status, transaction_type, paid_at, client_name, deal:deals(title)').order('paid_at', { ascending: false })
       : empty,
     canViewFinance ? supabase.from('expenses').select('amount, expense_date') : empty,
-    supabase.from('tasks').select('id, title, status, priority, due_at, project_id'),
+    supabase.from('tasks').select('id, title, status, priority, due_at, project_id, assigned_to'),
     supabase.from('projects').select('id, project_name, client_name, live_client_id, deal_id, currency, status, due_date, contract_value, completed_at'),
     supabase.from('live_clients').select('id', { count: 'exact', head: true }).eq('is_active', true),
     isFounder
@@ -54,7 +54,7 @@ export default async function OverviewPage() {
     // Single source of truth: completed project value - expenses (see migration 0023).
     supabase.from('business_balance' as never).select('balance').maybeSingle(),
     // Team headcount (founder/admin can read all profiles; RLS decides).
-    supabase.from('profiles').select('id, role, is_active').neq('role', 'founder')
+    supabase.from('profiles').select('id, role, is_active, full_name, email').neq('role', 'founder')
   ]);
 
   const loadError = [prospectsRes.error, dealsRes.error, tasksRes.error, projectsRes.error].find(Boolean);
@@ -72,6 +72,13 @@ export default async function OverviewPage() {
   const team = teamRes.data ?? [];
   const staffCount = team.filter((m) => m.role === 'staff' && m.is_active).length;
   const staffPending = team.filter((m) => !m.is_active).length;
+  const staffOverview = team.filter((m) => m.role === 'staff').map((member) => {
+    const outreachCount = prospects.filter((item) => (item as { created_by?: string }).created_by === member.id).length;
+    const dealRows = deals.filter((item) => (item as { assigned_to?: string | null }).assigned_to === member.id);
+    const taskRows = tasks.filter((item) => (item as { assigned_to?: string | null }).assigned_to === member.id);
+    const completedTasks = taskRows.filter((item) => item.status === 'done' || item.status === 'completed').length;
+    return { id: member.id, name: member.full_name || member.email || 'Staff member', active: member.is_active, outreach: outreachCount, deals: dealRows.length, won: dealRows.filter((item) => item.status === 'won').length, tasks: taskRows.length, completedTasks, activity: outreachCount + dealRows.length + taskRows.length };
+  }).sort((x, y) => y.activity - x.activity || x.name.localeCompare(y.name));
 
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
