@@ -15,7 +15,8 @@ export type CCData = {
   dateText: string;
   roleLabel: string;
   balance: number;
-  staffOverview: { id: string; name: string; active: boolean; outreach: number; deals: number; won: number; tasks: number; completedTasks: number; activity: number }[];\n  counts: { activeDeals: number; liveClients: number; staff: number; staffPending: number; staffHref: string | null; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
+  staffOverview: { id: string; name: string; active: boolean; outreach: number; deals: number; won: number; tasks: number; completedTasks: number; activity: number }[];
+  counts: { activeDeals: number; liveClients: number; staff: number; staffPending: number; staffHref: string | null; projectsTotal: number; projectsActive: number; projectsDone: number; prospects: number; won: number; openTasks: number };
   conversion: number;
   monthly: { month: string; revenue: number; completed?: number; expenses: number; revenueCount?: number; completedCount?: number; expenseCount?: number }[];
   pipeline: { name: string; value: number }[];
