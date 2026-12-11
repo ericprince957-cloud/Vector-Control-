@@ -24,7 +24,7 @@ export default async function StaffPayoutProfile({ params }: { params: Promise<{
     supabase.from('deals').select('id, status').eq('assigned_to', id),
     supabase.from('outreach_activities').select('id, lead_name, contact_name, phone, email, channel, direction, subject, message_summary, outcome, lead_status, contacted_at, next_follow_up_at, created_at, live_client_id, source').eq('created_by', id).order('created_at', { ascending: false }),
     supabase.from('audit_logs').select('created_at').eq('actor_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    supabase.from('audit_logs').select('id, action, entity_type, entity_id, details, created_at').eq('actor_id', id).order('created_at', { ascending: false }).limit(500),
+    supabase.from('audit_logs').select('id, action, entity_type, entity_id, details, created_at').eq('actor_id', id).order('created_at', { ascending: false }),
     supabase.from('lead_conversion_requests').select('id, outreach_id, proposed_price, staff_note, status, founder_note, created_at, reviewed_at').eq('staff_id', id).order('created_at', { ascending: false })
   ]);
   if (!person || person.role === 'founder') notFound();
