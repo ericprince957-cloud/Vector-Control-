@@ -12,7 +12,8 @@ import { LeadDialog } from '@/components/forms';
 import { CsvImportDialog } from '@/components/csv-import';
 import { ContactPills } from '@/components/contact-pills';
 import { LeadStatusSelect } from '@/components/status-select';
-import { saveOutreach, updateLeadStatus, convertLead, importLeadsCSV } from '@/actions/outreach';
+import { ConversionRequestDialog } from '@/components/conversion-request-dialog';
+import { saveOutreach, updateLeadStatus, convertLead, importLeadsCSV, requestLeadConversion } from '@/actions/outreach';
 import { contactLinks } from '@/lib/contact';
 import { LEAD_STATUSES, OUTREACH_CHANNELS, label } from '@/lib/constants';
 import { PAGE_SIZE, pageParam, rangeFor, safeSearch, one } from '@/lib/ui-helpers';
@@ -48,14 +49,16 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     if (status) c = c.eq('lead_status', status);
     return c;
   };
-  const [{ data: records, count, error }, { data: staffList }, { count: total }, { count: notMessaged }, { count: converted }, { count: interested }] = await Promise.all([
+  const [{ data: records, count, error }, { data: staffList }, { count: total }, { count: notMessaged }, { count: converted }, { count: interested }, { data: conversionRequests }] = await Promise.all([
     query.range(from, to),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true),
-    head(), head('new'), head('converted'), head('interested')
+    head(), head('new'), head('converted'), head('interested'),
+    isStaff ? supabase.from('lead_conversion_requests').select('outreach_id,status').eq('staff_id', profile.id).in('status', ['pending','approved']) : Promise.resolve({ data: [] as { outreach_id: string; status: string }[] })
   ]);
 
   const staff = (staffList ?? []).map((s) => ({ id: s.id, name: s.full_name || s.email }));
   const rows = records ?? [];
+  const requestByLead = new Map((conversionRequests ?? []).map((request) => [request.outreach_id, request.status]));
   const filtered = Boolean(q || sp.status || sp.channel || sp.staff);
 
   return (
@@ -134,7 +137,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                       <TD className="text-xs text-muted">{label(r.channel)}{r.source ? <span className="block">{r.source}</span> : null}</TD>
                       <TD className="whitespace-nowrap text-xs">{r.lead_status === 'new' ? <span className="text-muted">Not yet</span> : formatDate(r.contacted_at)}</TD>
                       <TD className={`whitespace-nowrap text-xs ${overdue ? 'text-danger' : ''}`}>{formatDate(r.next_follow_up_at)}{overdue ? ' · overdue' : ''}</TD>
-                      <TD>{r.lead_status === 'converted' ? null : <LeadDialog action={saveOutreach} lead={{ ...r, outcome: r.outcome }} />}</TD>
+                      <TD><div className="flex flex-wrap items-center gap-2">{isStaff && r.lead_status !== 'converted' ? <ConversionRequestDialog leadId={r.id} action={requestLeadConversion} disabled={requestByLead.get(r.id) === 'pending'} /> : null}{r.lead_status === 'converted' ? null : <LeadDialog action={saveOutreach} lead={{ ...r, outcome: r.outcome }} />}</div></TD>
                     </tr>
                   );
                 })}
