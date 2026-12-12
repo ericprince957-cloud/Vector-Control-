@@ -12,6 +12,7 @@ async function notifyFounderOfCustomerMessage(input: {
   body: string;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
+  const notificationEmail = process.env.TESTIFY_SUPPORT_NOTIFICATION_EMAIL || 'vectorcodes15@gmail.com';
   if (!apiKey) {
     console.error('TESTIFY support email notification skipped: RESEND_API_KEY is not configured.');
     return;
@@ -61,7 +62,7 @@ async function notifyFounderOfCustomerMessage(input: {
       },
       body: JSON.stringify({
         from: 'TESTIFY ONE <notifications@vectorcodes.com.ng>',
-        to: ['notifications@vectorcodes.com.ng'],
+        to: [notificationEmail],
         subject: `New TESTIFY ONE support message from ${input.customerName}`,
         text,
         html,
