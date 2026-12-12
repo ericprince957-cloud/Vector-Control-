@@ -31,9 +31,8 @@ async function notifyFounderOfCustomerMessage(input: {
     `Conversation ID: ${input.conversationId}`,
     `Open the support inbox: ${inboxUrl}`
   ].join('\\n');
-  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char] || char);
+  const htmlEntities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
   const html = `<div style="font-family:Arial,sans-serif;color:#17243d;line-height:1.6;max-width:600px;margin:auto">
     <div style="background:#17243d;padding:22px 24px;border-radius:12px 12px 0 0;color:#fff">
       <p style="margin:0;color:#f2c94c;font-size:12px;letter-spacing:1px;font-weight:bold">TESTIFY ONE</p>
