@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
-import { LifeBuoy, Send, RefreshCw, CircleDot } from 'lucide-react';
+import { useCallback, useEffect, useState, useTransition } from 'react';
+import { LifeBuoy, Send, RefreshCw } from 'lucide-react';
 import { getTestifySupportInbox, getTestifySupportMessages, replyToTestifySupport, updateTestifySupportStatus } from '@/actions/testify-support';
 import { cn } from '@/lib/utils';
 
@@ -15,23 +15,22 @@ export function TestifySupportInbox({ initial }: { initial: Conversation[] }) {
   const [selected, setSelected] = useState(initial[0]?.id || '');
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState('');
-  const [loading, setLoading] = useState(false);
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState('');
 
-  async function refreshList() {
+  const refreshList = useCallback(async () => {
     try { setConversations(await getTestifySupportInbox()); } catch (e) { setError(e instanceof Error ? e.message : 'Could not refresh inbox.'); }
-  }
-  async function refreshMessages(id = selected) {
+  }, []);
+  const refreshMessages = useCallback(async (id = selected) => {
     if (!id) { setMessages([]); return; }
     try { setMessages(await getTestifySupportMessages(id)); } catch (e) { setError(e instanceof Error ? e.message : 'Could not load messages.'); }
-  }
-
-  useEffect(() => { void refreshMessages(selected); }, [selected]);
-  useEffect(() => {
-    const timer = window.setInterval(() => { void refreshList(); void refreshMessages(); }, 5000);
-    return () => window.clearInterval(timer);
   }, [selected]);
+
+  useEffect(() => { void refreshMessages(selected); }, [selected, refreshMessages]);
+  useEffect(() => {
+    const timer = window.setInterval(() => { void refreshList(); void refreshMessages(selected); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [selected, refreshList, refreshMessages]);
 
   function sendReply(e: React.FormEvent) {
     e.preventDefault();
