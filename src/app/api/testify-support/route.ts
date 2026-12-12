@@ -4,6 +4,82 @@ import { createAdminClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
+async function notifyFounderOfCustomerMessage(input: {
+  messageId: string;
+  conversationId: string;
+  customerName: string;
+  customerEmail: string | null;
+  body: string;
+}) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error('TESTIFY support email notification skipped: RESEND_API_KEY is not configured.');
+    return;
+  }
+
+  const inboxUrl = 'https://control.vectorcodes.com.ng/trust/support';
+  const preview = input.body.length > 700 ? input.body.slice(0, 700) + '…' : input.body;
+  const text = [
+    'A customer has sent a message through TESTIFY ONE live support.',
+    '',
+    `Customer: ${input.customerName}`,
+    `Email: ${input.customerEmail || 'Not provided'}`,
+    '',
+    'Message:',
+    preview,
+    '',
+    `Conversation ID: ${input.conversationId}`,
+    `Open the support inbox: ${inboxUrl}`
+  ].join('\\n');
+  const htmlEntities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
+  const html = `<div style="font-family:Arial,sans-serif;color:#17243d;line-height:1.6;max-width:600px;margin:auto">
+    <div style="background:#17243d;padding:22px 24px;border-radius:12px 12px 0 0;color:#fff">
+      <p style="margin:0;color:#f2c94c;font-size:12px;letter-spacing:1px;font-weight:bold">TESTIFY ONE</p>
+      <h1 style="font-size:21px;margin:8px 0 0">New live support message</h1>
+    </div>
+    <div style="padding:24px;border:1px solid #e5e7eb;border-top:0;border-radius:0 0 12px 12px">
+      <p>A customer has sent a message through your website live chat.</p>
+      <p><strong>Customer:</strong> ${escapeHtml(input.customerName)}<br/>
+      <strong>Email:</strong> ${escapeHtml(input.customerEmail || 'Not provided')}</p>
+      <div style="background:#f6f7f3;border-left:4px solid #78865a;padding:14px 16px;border-radius:6px;margin:20px 0">
+        <p style="margin:0 0 6px;font-size:12px;color:#667085;font-weight:bold">CUSTOMER MESSAGE</p>
+        <p style="white-space:pre-wrap;margin:0">${escapeHtml(preview)}</p>
+      </div>
+      <a href="${inboxUrl}" style="display:inline-block;background:#78865a;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">Open support inbox</a>
+      <p style="font-size:11px;color:#98a2b3;margin-top:22px">Conversation ID: ${input.conversationId}</p>
+    </div>
+  </div>`;
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `testify-support-${input.messageId}`
+      },
+      body: JSON.stringify({
+        from: 'TESTIFY ONE <notifications@vectorcodes.com.ng>',
+        to: ['notifications@vectorcodes.com.ng'],
+        subject: `New TESTIFY ONE support message from ${input.customerName}`,
+        text,
+        html,
+        tags: [{ name: 'category', value: 'support-notification' }]
+      }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error('TESTIFY support email notification failed:', response.status, detail.slice(0, 500));
+    }
+  } catch (error) {
+    console.error('TESTIFY support email notification error:', error instanceof Error ? error.message : error);
+  }
+}
+
+
 function authorized(request: Request) {
   const expected = process.env.TESTIFY_SUPPORT_SHARED_SECRET || '';
   const supplied = request.headers.get('x-testify-support-secret') || '';
@@ -44,6 +120,7 @@ export async function POST(request: Request) {
       }).select('id, sender_type, sender_name, body, created_at').single();
       if (messageError || !message) throw messageError || new Error('Could not save your message.');
       await supabase.from('support_conversations').update({ last_message_at: message.created_at, updated_at: message.created_at }).eq('id', conversation.id);
+      await notifyFounderOfCustomerMessage({ messageId: message.id, conversationId: conversation.id, customerName: conversation.customer_name, customerEmail: email || null, body: message.body });
       return NextResponse.json({ conversation, messages: [message] });
     }
 
@@ -72,6 +149,8 @@ export async function POST(request: Request) {
       }).select('id, sender_type, sender_name, body, created_at').single();
       if (error || !message) throw error || new Error('Could not send your message.');
       await supabase.from('support_conversations').update({ status: 'open', last_message_at: message.created_at, updated_at: message.created_at }).eq('id', conversationId);
+      const { data: customer } = await supabase.from('support_conversations').select('customer_email').eq('id', conversationId).maybeSingle();
+      await notifyFounderOfCustomerMessage({ messageId: message.id, conversationId, customerName: conversation.customer_name, customerEmail: customer?.customer_email || null, body: message.body });
       return NextResponse.json({ message });
     }
 
