@@ -42,7 +42,8 @@ const TRUST_NAV: NavGroup[] = [
       { href: '/trust/overview', label: 'Overview', icon: LayoutDashboard, roles: ['founder'] },
       { href: '/trust/requests', label: 'Verification requests', icon: ShieldCheck, roles: ['founder'] },
       { href: '/trust/users', label: 'Users', icon: Users, roles: ['founder'] },
-      { href: '/trust/audit', label: 'Review audit', icon: ScrollText, roles: ['founder'] }
+      { href: '/trust/audit', label: 'Review audit', icon: ScrollText, roles: ['founder'] },
+      { href: '/trust/support', label: 'Customer support', icon: LifeBuoy, roles: ['founder'] }
     ]
   }
 ];
