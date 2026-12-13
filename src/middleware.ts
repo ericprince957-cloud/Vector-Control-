@@ -7,7 +7,8 @@ const PUBLIC_PATHS = ['/login', '/reset-password', '/set-password', '/auth', '/c
 export async function middleware(request: NextRequest) {
   // Meta must reach the WhatsApp webhook without a Supabase login session.
   // The overdue-task cron call is authenticated by its own bearer secret inside the route.
-  if (request.nextUrl.pathname === '/api/webhooks/whatsapp' || request.nextUrl.pathname === '/api/cron/overdue-tasks') {
+  // TESTIFY ONE's server calls the support bridge with a shared secret, which the route checks.
+  if (['/api/webhooks/whatsapp', '/api/cron/overdue-tasks', '/api/testify-support'].includes(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 

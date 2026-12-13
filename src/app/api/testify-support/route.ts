@@ -31,7 +31,7 @@ async function notifyFounderOfCustomerMessage(input: {
     '',
     `Conversation ID: ${input.conversationId}`,
     `Open the support inbox: ${inboxUrl}`
-  ].join('\\n');
+  ].join('\n');
   const htmlEntities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
   const html = `<div style="font-family:Arial,sans-serif;color:#17243d;line-height:1.6;max-width:600px;margin:auto">
