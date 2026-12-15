@@ -31,7 +31,7 @@ async function sendPilotApprovalEmail(application: { name: string; business: str
 }
 
 export async function reviewTestifyPilotApplication(formData: FormData) {
-  await requireFounderForAction();
+  const founder = await requireFounderForAction();
   const id = String(formData.get('id') || '').trim();
   const status = String(formData.get('status') || '');
   const note = String(formData.get('note') || '').trim();
@@ -49,8 +49,8 @@ export async function reviewTestifyPilotApplication(formData: FormData) {
   const { data: updated, error } = await supabase.from('pilot_applications').update({
     status,
     review_note: note || null,
-    reviewed_by_email: (await requireFounderForAction()).email,
-    reviewed_by_name: (await requireFounderForAction()).full_name || (await requireFounderForAction()).email,
+    reviewed_by_email: founder.email,
+    reviewed_by_name: founder.full_name || founder.email,
     reviewed_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   }).eq('id', id).eq('status', 'pending').select('id').maybeSingle();
@@ -60,11 +60,13 @@ export async function reviewTestifyPilotApplication(formData: FormData) {
   revalidatePath('/trust/overview');
 
   if (status === 'rejected') redirect('/trust/pilot-applications?result=rejected');
+  let emailSent = false;
   try {
     await sendPilotApprovalEmail(application);
-    redirect('/trust/pilot-applications?result=approved-email-sent');
+    emailSent = true;
   } catch (error) {
     console.error('[TESTIFY ONE pilot approval email]', error);
-    redirect('/trust/pilot-applications?result=approved-email-failed');
   }
+  if (emailSent) redirect('/trust/pilot-applications?result=approved-email-sent');
+  redirect('/trust/pilot-applications?result=approved-email-failed');
 }
