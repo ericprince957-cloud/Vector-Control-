@@ -30,6 +30,22 @@ async function sendPilotApprovalEmail(application: { name: string; business: str
   if (!response.ok) throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
 }
 
+async function sendPilotRejectionEmail(application: { name: string; business: string; email: string }, note: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error('Email service is not configured.');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: 'TESTIFY ONE <hello@vectorcodes.com.ng>',
+      to: [application.email],
+      subject: 'An update on your TESTIFY ONE Founding Pilot application',
+      text: `Hello ${application.name},\\n\\nThank you for applying to the TESTIFY ONE Founding Pilot Programme. After reviewing your application for ${application.business}, we are unable to approve it for the pilot at this time.\\n\\nReview note: ${note}\\n\\nIf you have questions, contact hello@vectorcodes.com.ng.\\n\\nTESTIFY ONE — A product by Vector Codes`
+    })
+  });
+  if (!response.ok) throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
+}
+
 export async function reviewTestifyPilotApplication(formData: FormData) {
   const founder = await requireFounderForAction();
   const id = String(formData.get('id') || '').trim();
@@ -59,7 +75,16 @@ export async function reviewTestifyPilotApplication(formData: FormData) {
   revalidatePath('/trust/pilot-applications');
   revalidatePath('/trust/overview');
 
-  if (status === 'rejected') redirect('/trust/pilot-applications?result=rejected');
+  if (status === 'rejected') {
+    let rejectionEmailSent = false;
+    try {
+      await sendPilotRejectionEmail(application, note);
+      rejectionEmailSent = true;
+    } catch (error) {
+      console.error('[TESTIFY ONE pilot rejection email]', error);
+    }
+    redirect(rejectionEmailSent ? '/trust/pilot-applications?result=rejected-email-sent' : '/trust/pilot-applications?result=rejected-email-failed');
+  }
   let emailSent = false;
   try {
     await sendPilotApprovalEmail(application);
