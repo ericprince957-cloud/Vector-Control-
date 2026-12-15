@@ -26,8 +26,19 @@ type PilotApplication = {
 
 const date = (value: string) => new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
-export default async function TestifyPilotApplicationsPage() {
+export default async function TestifyPilotApplicationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   await requireFounder();
+  const { result } = await searchParams;
+  const notices: Record<string, { text: string; tone: string }> = {
+    'approved-email-sent': { text: 'Application approved. The acceptance email was sent successfully from hello@vectorcodes.com.ng.', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' },
+    'approved-email-failed': { text: 'Application approved, but the acceptance email could not be sent. Check the Resend configuration/logs and contact the applicant manually for now.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    rejected: { text: 'Application rejected successfully.', tone: 'border-line bg-surface-2 text-text' },
+    'already-reviewed': { text: 'This application has already been reviewed or no longer exists. Refresh the list.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'save-failed': { text: 'The decision could not be saved. No approval email was sent. Please try again.', tone: 'border-danger/40 bg-danger/10 text-danger' },
+    'reason-required': { text: 'Add a reason before rejecting this application.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'note-too-long': { text: 'The review note is too long.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    invalid: { text: 'The submitted decision was invalid. Refresh and try again.', tone: 'border-danger/40 bg-danger/10 text-danger' }
+  };
 
   if (!isTrustAdminConfigured()) {
     return <div className="space-y-3"><h1 className="text-2xl font-semibold">Pilot applications</h1><p className="text-sm text-muted">Connect the private TESTIFY ONE backend to load applications.</p></div>;
@@ -44,6 +55,7 @@ export default async function TestifyPilotApplicationsPage() {
 
   return (
     <div className="space-y-6">
+      {result && notices[result] ? <div role="status" className={`rounded-md border px-4 py-3 text-sm ${notices[result].tone}`}>{notices[result].text}</div> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold"><Users size={14} /> TESTIFY ONE · Founder workspace</p>
