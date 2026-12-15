@@ -13,10 +13,12 @@ export function TrustReviewForm({ requestId, disabled, disabledReason }: { reque
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [publicCode, setPublicCode] = useState('');
+  const [emailNotice, setEmailNotice] = useState('');
 
   async function submit() {
     setError('');
     setPublicCode('');
+    setEmailNotice('');
     if ((decision !== 'approved') && !notes.trim()) { setError('Add a clear reason or instructions before continuing.'); return; }
     if (decision === 'approved' && !scopeSummary.trim()) { setError('Describe exactly what the verification covers.'); return; }
     setBusy(true);
@@ -29,6 +31,7 @@ export function TrustReviewForm({ requestId, disabled, disabledReason }: { reque
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'The review could not be saved.');
       setPublicCode(result.public_code || '');
+      setEmailNotice(result.emailSent ? 'The applicant has been emailed about this decision.' : 'The decision was saved, but the applicant email could not be sent. Contact them manually and check Resend.');
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The review could not be saved.');
@@ -57,6 +60,7 @@ export function TrustReviewForm({ requestId, disabled, disabledReason }: { reque
           <label className="mt-4 block text-xs font-medium text-muted">{decision === 'approved' ? 'Reviewer notes (optional)' : 'Reason / instructions (required)'}</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={2000} placeholder="Record what you checked, what was found and any limitations." className="mt-2 w-full rounded border border-line bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-gold/60" />
           {error ? <p role="alert" className="mt-3 text-xs text-danger">{error}</p> : null}
+          {emailNotice ? <p role="status" className="mt-3 rounded border border-line bg-surface-2 p-3 text-xs">{emailNotice}</p> : null}
           {publicCode ? <p className="mt-3 rounded border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-emerald-300">Badge issued. Public verification code: <strong>{publicCode}</strong></p> : null}
           <button type="button" disabled={busy} onClick={submit} className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded bg-gold px-4 py-2 text-xs font-semibold text-black disabled:opacity-60">{busy ? <LoaderCircle size={14} className="animate-spin" /> : <ShieldCheck size={14} />}{busy ? 'Saving review…' : 'Save decision'}</button>
         </>
