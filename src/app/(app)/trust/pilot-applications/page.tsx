@@ -32,6 +32,8 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
   const notices: Record<string, { text: string; tone: string }> = {
     'approved-email-sent': { text: 'Application approved. The acceptance email was sent successfully from hello@vectorcodes.com.ng.', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' },
     'approved-email-failed': { text: 'Application approved, but the acceptance email could not be sent. Check the Resend configuration/logs and contact the applicant manually for now.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'rejected-email-sent': { text: 'Application rejected. The applicant has been emailed.', tone: 'border-line bg-surface-2 text-text' },
+    'rejected-email-failed': { text: 'Application rejected, but the applicant email could not be sent. Contact them manually and check Resend.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
     rejected: { text: 'Application rejected successfully.', tone: 'border-line bg-surface-2 text-text' },
     'already-reviewed': { text: 'This application has already been reviewed or no longer exists. Refresh the list.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
     'save-failed': { text: 'The decision could not be saved. No approval email was sent. Please try again.', tone: 'border-danger/40 bg-danger/10 text-danger' },
