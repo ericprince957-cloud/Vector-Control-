@@ -28,10 +28,6 @@ with check (
   exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'founder' and p.is_active = true)
 );
 
-drop trigger if exists trg_company_plans_updated on public.company_plans;
-create trigger trg_company_plans_updated
-before update on public.company_plans
-for each row execute function public.set_updated_at();
 
 insert into public.company_plans (title, description, category, status, funding_target)
 select 'Fund Vector Secure development', 'Begin funded development when TESTIFY ONE has generated at least ₦400,000 in revenue. Revenue is not automatically available capital; review costs and obligations before allocating funds.', 'Product development', 'planned', 400000
