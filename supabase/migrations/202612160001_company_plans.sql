@@ -14,6 +14,8 @@ create table if not exists public.company_plans (
 
 alter table public.company_plans enable row level security;
 
+grant select, insert, update, delete on public.company_plans to authenticated;
+
 drop policy if exists "Founder can manage company plans" on public.company_plans;
 create policy "Founder can manage company plans"
 on public.company_plans
