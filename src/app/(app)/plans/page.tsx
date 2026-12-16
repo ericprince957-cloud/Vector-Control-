@@ -53,7 +53,7 @@ export default async function PlansPage() {
           <Card key={plan.id} className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted">{plan.category}</p><h3 className="mt-1 text-base font-semibold">{plan.title}</h3></div>
-              <Badge tone={plan.status === 'completed' ? 'green' : plan.status === 'blocked' ? 'red' : plan.status === 'in_progress' ? 'blue' : 'gray'}>{statusLabel[plan.status]}</Badge>
+              <Badge>{statusLabel[plan.status]}</Badge>
             </div>
             {plan.description ? <p className="mt-3 whitespace-pre-wrap text-sm text-muted">{plan.description}</p> : null}
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted">
