@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PlansBanner } from '@/components/plans-banner';
 import { createClient } from '@/lib/supabase/server';
 import { requireProfile } from '@/lib/auth';
 import { formatNGN, formatDate, monthKey } from '@/lib/utils';
@@ -179,6 +180,7 @@ export default async function OverviewPage() {
   return (
     <>
       {loadError ? <div className="mb-6"><ErrorState title="Some figures could not be loaded" message={loadError.message} /></div> : null}
+      {isFounder ? <PlansBanner /> : null}
       <CommandCenterView d={data} />
     </>
   );
