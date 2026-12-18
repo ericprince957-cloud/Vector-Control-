@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { requireFounder } from '@/lib/auth';
 import { createTrustAdminClient, isTrustAdminConfigured } from '@/lib/trust/admin';
-import { reviewTestifyPilotApplication } from '@/actions/testify-pilot';
-import { ArrowUpRight, ClipboardCheck, Clock3, Mail, MapPin, Phone, UserRound, Users } from 'lucide-react';
+import { reviewTestifyPilotApplication, resendTestifyPilotAccess } from '@/actions/testify-pilot';
+import { ArrowUpRight, ClipboardCheck, Clock3, Mail, MapPin, Phone, UserRound, Users, KeyRound } from 'lucide-react';
 
 export const metadata: Metadata = { title: 'Pilot applications | Vector Control', description: 'Review TESTIFY ONE Founding Pilot applications.' };
 export const dynamic = 'force-dynamic';
@@ -30,11 +30,13 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
   await requireFounder();
   const { result } = await searchParams;
   const notices: Record<string, { text: string; tone: string }> = {
-    'approved-email-sent': { text: 'Application approved. The acceptance email was sent successfully from hello@vectorcodes.com.ng.', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' },
-    'approved-email-failed': { text: 'Application approved, but the acceptance email could not be sent. Check the Resend configuration/logs and contact the applicant manually for now.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'approved-access-sent': { text: 'Application approved. A secure pilot account activation/sign-in link was emailed to the applicant.', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' },
+    'approved-access-failed': { text: 'Application approved, but the secure account link could not be sent. Use Send access link below after checking Resend and Supabase Auth configuration.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'access-resent': { text: 'A fresh one-time pilot account link was emailed successfully.', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' },
+    'access-resend-failed': { text: 'The pilot account link could not be sent. Check Resend and Supabase Auth configuration, then try again.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
+    'not-approved': { text: 'Only approved pilot applicants can receive account access links.', tone: 'border-danger/40 bg-danger/10 text-danger' },
     'rejected-email-sent': { text: 'Application rejected. The applicant has been emailed.', tone: 'border-line bg-surface-2 text-text' },
     'rejected-email-failed': { text: 'Application rejected, but the applicant email could not be sent. Contact them manually and check Resend.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
-    rejected: { text: 'Application rejected successfully.', tone: 'border-line bg-surface-2 text-text' },
     'already-reviewed': { text: 'This application has already been reviewed or no longer exists. Refresh the list.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
     'save-failed': { text: 'The decision could not be saved. No approval email was sent. Please try again.', tone: 'border-danger/40 bg-danger/10 text-danger' },
     'reason-required': { text: 'Add a reason before rejecting this application.', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-600' },
@@ -81,7 +83,7 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
       </div>
 
       <section className="overflow-hidden rounded-md border border-line bg-surface">
-        <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Applications</h2><p className="mt-1 text-xs text-muted">Newest applications appear first. Decisions are restricted to the founder account.</p></div>
+        <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Applications</h2><p className="mt-1 text-xs text-muted">Newest applications appear first. Decisions and account links are restricted to the founder account.</p></div>
         {error ? <p className="p-5 text-sm text-danger">Unable to load applications: {error.message}</p> : !applications.length ? (
           <div className="px-5 py-14 text-center"><Users size={24} className="mx-auto text-muted" /><p className="mt-3 text-sm font-medium">No pilot applications yet</p><p className="mt-1 text-xs text-muted">New applications submitted at testifyone.com.ng/pilot will appear here.</p></div>
         ) : (
@@ -121,7 +123,7 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
                         <input type="hidden" name="status" value="approved" />
                         <p className="text-xs font-medium">Approve this pilot applicant</p>
                         <textarea name="note" rows={2} maxLength={1500} placeholder="Optional internal note" className="w-full rounded border border-line bg-surface px-3 py-2 text-xs text-text outline-none focus:border-gold" />
-                        <button type="submit" className="rounded bg-gold px-4 py-2.5 text-xs font-semibold text-black hover:bg-gold-light">Approve applicant</button>
+                        <button type="submit" className="rounded bg-gold px-4 py-2.5 text-xs font-semibold text-black hover:bg-gold-light">Approve & send account link</button>
                       </form>
                       <form action={reviewTestifyPilotApplication} className="flex flex-col gap-2">
                         <input type="hidden" name="id" value={item.id} />
@@ -131,6 +133,12 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
                         <button type="submit" className="rounded border border-danger/40 px-4 py-2.5 text-xs font-semibold text-danger hover:bg-danger/10">Reject application</button>
                       </form>
                     </div>
+                  ) : item.status === 'approved' ? (
+                    <form action={resendTestifyPilotAccess} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3">
+                      <input type="hidden" name="id" value={item.id} />
+                      <div className="flex items-center gap-2 text-xs"><KeyRound size={15} className="text-emerald-600" /><span>Approved pilot · send or resend secure account access</span></div>
+                      <button type="submit" className="rounded border border-line bg-surface px-4 py-2.5 text-xs font-semibold hover:border-gold">Send access link</button>
+                    </form>
                   ) : null}
                 </article>
               );
@@ -138,7 +146,7 @@ export default async function TestifyPilotApplicationsPage({ searchParams }: { s
           </div>
         )}
       </section>
-      <p className="text-[11px] leading-5 text-muted">Approving an application accepts the person into the pilot programme. It does not automatically approve any identity, business or document verification request.</p>
+      <p className="text-[11px] leading-5 text-muted">Approving a pilot application grants programme access only. It does not approve any identity, business or document verification request. Access links are one-time links generated by Supabase Auth.</p>
     </div>
   );
 }
