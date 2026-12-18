@@ -102,22 +102,24 @@ export async function reviewTestifyPilotApplication(formData: FormData) {
   revalidatePath('/trust/overview');
 
   if (status === 'rejected') {
+    let sent = false;
     try {
       await sendPilotRejectionEmail(application, note);
-      redirect('/trust/pilot-applications?result=rejected-email-sent');
+      sent = true;
     } catch (error) {
       console.error('[TESTIFY ONE pilot rejection email]', error);
-      redirect('/trust/pilot-applications?result=rejected-email-failed');
     }
+    redirect(sent ? '/trust/pilot-applications?result=rejected-email-sent' : '/trust/pilot-applications?result=rejected-email-failed');
   }
 
+  let accessSent = false;
   try {
     await sendPilotAccessEmail(application);
-    redirect('/trust/pilot-applications?result=approved-access-sent');
+    accessSent = true;
   } catch (error) {
     console.error('[TESTIFY ONE pilot access email]', error);
-    redirect('/trust/pilot-applications?result=approved-access-failed');
   }
+  redirect(accessSent ? '/trust/pilot-applications?result=approved-access-sent' : '/trust/pilot-applications?result=approved-access-failed');
 }
 
 export async function resendTestifyPilotAccess(formData: FormData) {
@@ -131,12 +133,13 @@ export async function resendTestifyPilotAccess(formData: FormData) {
 
   if (error || !application) redirect('/trust/pilot-applications?result=not-approved');
 
+  let accessSent = false;
   try {
     await sendPilotAccessEmail(application);
-    revalidatePath('/trust/pilot-applications');
-    redirect('/trust/pilot-applications?result=access-resent');
+    accessSent = true;
   } catch (error) {
     console.error('[TESTIFY ONE pilot access resend]', error);
-    redirect('/trust/pilot-applications?result=access-resend-failed');
   }
+  revalidatePath('/trust/pilot-applications');
+  redirect(accessSent ? '/trust/pilot-applications?result=access-resent' : '/trust/pilot-applications?result=access-resend-failed');
 }
