@@ -35,6 +35,20 @@ const REALTY_NAV: NavGroup[] = [
   }
 ];
 
+const SOLAR_NAV: NavGroup[] = [
+  { title: 'SolarNaija', items: [
+    { href: '/solar/overview', label: 'Overview', icon: LayoutDashboard, roles: ['founder'] },
+    { href: '/solar/products', label: 'Products', icon: Building2, roles: ['founder'] },
+    { href: '/solar/offers', label: 'Merchant offers', icon: Handshake, roles: ['founder'] },
+    { href: '/solar/merchants', label: 'Merchants', icon: Building, roles: ['founder'] },
+    { href: '/solar/programs', label: 'Affiliate programmes', icon: Percent, roles: ['founder'] },
+    { href: '/solar/clicks', label: 'Outbound clicks', icon: BarChart3, roles: ['founder'] },
+    { href: '/solar/commissions', label: 'Commissions', icon: Wallet, roles: ['founder'] },
+    { href: '/solar/content', label: 'Editorial content', icon: ScrollText, roles: ['founder'] },
+    { href: '/solar/settings', label: 'Settings', icon: Settings, roles: ['founder'] }
+  ] }
+];
+
 const TRUST_NAV: NavGroup[] = [
   {
     title: 'Vector Trust',
@@ -106,7 +120,7 @@ function visible(item: NavItem, role: Role) {
 
 function Brand({ collapsed, company = 'Vector Codes' }: { collapsed?: boolean; company?: string }) {
   return (
-    <Link href={company === 'Vectors Realty' ? '/realty/overview' : company === 'Vector Trust' ? '/trust/overview' : '/overview'} className="flex items-center gap-3" aria-label="Vector Control home">
+    <Link href={company === 'Vectors Realty' ? '/realty/overview' : company === 'Vector Trust' ? '/trust/overview' : company === 'SolarNaija' ? '/solar/overview' : '/overview'} className="flex items-center gap-3" aria-label="Vector Control home">
       <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full" priority />
       {!collapsed ? (
         <div className="min-w-0 leading-tight">
@@ -118,7 +132,7 @@ function Brand({ collapsed, company = 'Vector Codes' }: { collapsed?: boolean; c
   );
 }
 
-function CompanySwitcher({ isRealty, isTrust, compact = false }: { isRealty: boolean; isTrust: boolean; compact?: boolean }) {
+function CompanySwitcher({ isRealty, isTrust, isSolar, compact = false }: { isRealty: boolean; isTrust: boolean; isSolar: boolean; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, () => setOpen(false), open);
@@ -143,6 +157,11 @@ function CompanySwitcher({ isRealty, isTrust, compact = false }: { isRealty: boo
             <Building size={14} aria-hidden /> Vectors Realty
             {isRealty ? <span className="ml-auto text-[10px]">Current</span> : null}
           </Link>
+          <Link href="/solar/overview" role="menuitem" onClick={() => setOpen(false)}
+            className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", isSolar ? "text-gold" : "text-text")}>
+            <Sun size={14} aria-hidden /> SolarNaija
+            {isSolar ? <span className="ml-auto text-[10px]">Current</span> : null}
+          </Link>
           <Link href="/trust/overview" role="menuitem" onClick={() => setOpen(false)}
             className={cn("flex items-center gap-2 px-3 py-2.5 text-xs transition-colors hover:bg-surface-2", isTrust ? "text-gold" : "text-text")}>
             <ShieldCheck size={14} aria-hidden /> Vector Trust
@@ -154,9 +173,9 @@ function CompanySwitcher({ isRealty, isTrust, compact = false }: { isRealty: boo
   );
 }
 
-function NavLinks({ role, collapsed, onNavigate, isRealty = false, isTrust = false }: { role: Role; collapsed?: boolean; onNavigate?: () => void; isRealty?: boolean; isTrust?: boolean }) {
+function NavLinks({ role, collapsed, onNavigate, isRealty = false, isTrust = false, isSolar = false }: { role: Role; collapsed?: boolean; onNavigate?: () => void; isRealty?: boolean; isTrust?: boolean; isSolar?: boolean }) {
   const pathname = usePathname();
-  const groups = isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV;
+  const groups = isSolar ? SOLAR_NAV : isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV;
   return (
     <nav aria-label="Primary" className="vc-scroll flex-1 overflow-y-auto px-4 pb-4">
       {groups.map((group) => {
@@ -294,15 +313,16 @@ function UserMenu({ fullName, email, role, logout }: { fullName: string; email: 
 }
 
 const LABELS: Record<string, string> = Object.fromEntries(
-  [...NAV, ...REALTY_NAV, ...TRUST_NAV].flatMap((g) => g.items.map((i) => [i.href.split('/').filter(Boolean)[0] === 'realty' ? i.href : i.href, i.label]))
+  [...NAV, ...REALTY_NAV, ...TRUST_NAV, ...SOLAR_NAV].flatMap((g) => g.items.map((i) => [i.href.split('/').filter(Boolean)[0] === 'realty' ? i.href : i.href, i.label]))
 );
 
 function Breadcrumbs({ pathname }: { pathname: string }) {
   const parts = pathname.split('/').filter(Boolean);
   const isRealty = parts[0] === 'realty';
   const isTrust = parts[0] === 'trust';
-  const root = isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
-  const section = '/' + parts.slice(0, (isRealty || isTrust) ? 2 : 1).join('/');
+  const isSolar = parts[0] === 'solar';
+  const root = isSolar ? 'SolarNaija' : isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
+  const section = '/' + parts.slice(0, (isRealty || isTrust || isSolar) ? 2 : 1).join('/');
   const sectionLabel = LABELS[section] ?? (parts[(isRealty || isTrust) ? 1 : 0] ?? 'Overview').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   const detail = parts.length > ((isRealty || isTrust) ? 2 : 1);
   return (
@@ -363,7 +383,8 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
   const pathname = usePathname();
   const isRealty = pathname.startsWith('/realty');
   const isTrust = pathname.startsWith('/trust');
-  const workspaceName = isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
+  const isSolar = pathname.startsWith('/solar');
+  const workspaceName = isSolar ? 'SolarNaija' : isTrust ? 'Vector Trust' : isRealty ? 'Vectors Realty' : 'Vector Codes';
 
   // Restore sidebar preference (per browser) after hydration.
   useEffect(() => {
@@ -399,7 +420,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
   }
 
   const commands: Command[] = [
-    ...(isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV).flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.href, label: i.label, group: 'Go to · ' + g.title, href: i.href }))),
+    ...(isSolar ? SOLAR_NAV : isTrust ? TRUST_NAV : isRealty ? REALTY_NAV : NAV).flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.href, label: i.label, group: 'Go to · ' + g.title, href: i.href }))),
     ...QUICK_CREATE.filter((q) => !q.roles || q.roles.includes(role)).map((q) => ({ id: 'c-' + q.label, label: q.label, group: 'Create', href: q.href })),
     { id: 'theme', label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', group: 'Preferences', run: toggleTheme }
   ];
@@ -440,7 +461,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
       >
         <div className={cn('flex h-[72px] shrink-0 items-center', collapsed ? 'justify-center' : 'justify-between gap-2 px-5')}>
           <Brand collapsed={collapsed} company={workspaceName} />
-          {role === 'founder' && !collapsed ? <CompanySwitcher isRealty={isRealty} isTrust={isTrust} /> : null}
+          {role === 'founder' && !collapsed ? <CompanySwitcher isRealty={isRealty} isTrust={isTrust} isSolar={isSolar} /> : null}
         </div>
         <NavLinks role={role} collapsed={collapsed} isRealty={isRealty} isTrust={isTrust} />
         {!collapsed ? (
@@ -474,7 +495,7 @@ export function AppShell({ role, fullName, email, alerts, mustChangePassword = f
                 </button>
               </div>
             </div>
-            <NavLinks role={role} isRealty={isRealty} isTrust={isTrust} onNavigate={() => setDrawer(false)} />
+            <NavLinks role={role} isRealty={isRealty} isTrust={isTrust} isSolar={isSolar} onNavigate={() => setDrawer(false)} />
           </div>
         </div>
       ) : null}
